@@ -124,7 +124,8 @@
   transform-origin: 0 0;
   font-family: var(--font-display), serif;
   font-weight: 200;
-  font-size: clamp(3.5rem, min(2rem + 5vw, 13svh), 7.5rem);
+  /* telefono: più piccolo; desktop: segue larghezza e altezza della finestra */
+  font-size: 2.75rem;
   line-height: 0.95;
   letter-spacing: -0.02em;
   text-transform: lowercase;
@@ -135,7 +136,7 @@
   font-family: var(--font-display), serif;
   font-weight: 200;
   font-style: italic;
-  font-size: 1.75rem;
+  font-size: 1.375rem;
   line-height: 1.15;
 }
 
@@ -157,8 +158,8 @@
   margin-top: var(--space-m);
   max-width: 65ch;
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 1rem;
-  line-height: 1.55;
+  font-size: 0.875rem;
+  line-height: 1.6;
 }
 
 .story p + p {
@@ -224,6 +225,19 @@
 
   .frame {
     width: min(100%, calc(100dvh - 2 * var(--margin)));
+  }
+
+  .verb {
+    font-size: clamp(3.5rem, min(2rem + 5vw, 13svh), 7.5rem);
+  }
+
+  .name {
+    font-size: 1.75rem;
+  }
+
+  .story {
+    font-size: 1rem;
+    line-height: 1.55;
   }
 
   .text {

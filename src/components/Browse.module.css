@@ -12,8 +12,8 @@
   /* altezza della parte visibile del logo (Logo.module.css: 4.5rem × 158.36 / 353) */
   --logo-h: calc(4.5rem * 158.36 / 353);
   --item-h: 3.25rem;
-  /* la lista mostra il verbo attivo e un paio dei successivi */
-  --list-h: calc(var(--item-h) * 3.5 + var(--hint-h) + var(--margin));
+  /* la lista mostra il verbo attivo e i due successivi */
+  --list-h: calc(var(--item-h) * 3 + var(--hint-h) + var(--margin));
   position: relative;
   z-index: 1;
   height: 100svh;
@@ -35,8 +35,9 @@
 }
 
 /*
- * L'oggetto occupa lo spazio che resta. Sopra e sotto il riquadro resta lo spazio
- * delle particelle disperse (--dispersion riquadri), così non toccano il testo.
+ * L'oggetto occupa lo spazio che resta. Conta la parte visibile dell'oggetto più alto,
+ * non il quadrato trasparente intorno: sopra e sotto resta solo lo spazio delle
+ * particelle disperse (--dispersion riquadri), così non toccano il testo.
  */
 .stage {
   display: grid;
@@ -52,8 +53,7 @@
   -webkit-tap-highlight-color: transparent;
   width: min(
     calc((100cqw) / var(--max-bw)),
-    calc(100cqh / (var(--max-bh) + 2 * var(--dispersion))),
-    calc(100cqh / (1 + 2 * var(--dispersion)))
+    calc(100cqh / (var(--max-bh) + 2 * var(--dispersion)))
   );
   aspect-ratio: 1;
 }
