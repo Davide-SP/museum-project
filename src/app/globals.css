@@ -1,3 +1,37 @@
+/*
+ * Basi globali — mobile first.
+ *
+ * Breakpoint (le media query non accettano variabili, quindi i valori sono scritti a mano):
+ *   base               → mobile
+ *   min-width: 768px   → tablet
+ *   min-width: 1200px  → desktop
+ *
+ * Unità: rem per tipografia e spaziature; px solo per linee sottili, bordi e particelle.
+ * Altezze a tutto schermo: svh/dvh, mai vh.
+ */
+
+:root {
+  /* Colori */
+  --bg: #f1f2f3;
+  --light: #ffffff;
+  --text: #1e1e1c;
+  --text-secondary: #6b6a66;
+
+  /* Tipografia fluida */
+  --fs-body: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --fs-verb: clamp(2rem, 1.6rem + 1.2vw, 2.5rem);
+
+  /* Spaziature */
+  --space-xs: 0.5rem;
+  --space-s: 1rem;
+  --space-m: 1.5rem;
+  --space-l: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+  --space-xl: clamp(4rem, 3rem + 4vw, 8rem);
+
+  /* Linee sottili */
+  --hairline: 1px;
+}
+
 *,
 *::before,
 *::after {
@@ -9,12 +43,17 @@
   padding: 0;
 }
 
-html,
-body {
-  height: 100%;
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--fs-body);
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -32,4 +71,12 @@ button,
 textarea,
 select {
   font: inherit;
+}
+
+/* Pressione prolungata in corso: niente selezione né menu contestuale di iOS. */
+html.is-holding,
+html.is-holding * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
