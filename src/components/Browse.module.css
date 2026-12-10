@@ -9,8 +9,8 @@
 
 .browse {
   --margin: var(--space-m);
-  /* altezza della parte visibile del logo (Logo.module.css: 4.5rem × 142.44 / 335) */
-  --logo-h: calc(4.5rem * 142.44 / 335);
+  /* altezza della parte visibile del logo (Logo.module.css: 4.5rem × 158.36 / 353) */
+  --logo-h: calc(4.5rem * 158.36 / 353);
   --item-h: 3.25rem;
   /* la lista mostra il verbo attivo e un paio dei successivi */
   --list-h: calc(var(--item-h) * 3.5 + var(--hint-h) + var(--margin));
@@ -31,7 +31,7 @@
 
 /* Il concept sotto il logo, prima dell'oggetto */
 .header {
-  padding: calc(var(--margin) + var(--logo-h) + var(--space-s)) var(--margin) 0;
+  padding: calc(var(--margin) + var(--logo-h) + var(--space-l)) var(--margin) 0;
 }
 
 /*

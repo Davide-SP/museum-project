@@ -32,7 +32,9 @@
   display: flex;
   justify-content: flex-end;
   align-items: flex-start;
-  min-height: calc(clamp(6rem, 19svh, 10.75rem) * 1.8 * 142.44 / 335);
+  min-height: calc(clamp(4.5rem, 13svh, 7rem) * 1.8 * 158.36 / 353);
+  /* un po' d'aria in più oltre lo spazio delle particelle disperse */
+  margin-bottom: var(--space-s);
 }
 
 .area {

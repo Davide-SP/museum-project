@@ -1,10 +1,10 @@
 /*
- * Logo da public/brand/Logo.svg (335×232). Il disegno non riempie tutto il riquadro:
- * va da x 1 a 323 e da y 44.76 (cima del ³ e dell'1) a 187.2 (base). Lo spostiamo
- * in modo che la cima e il lato sinistro del disegno cadano esattamente sul margine.
+ * Logo da public/brand/Logo.svg (353×232). Il disegno non riempie tutto il riquadro:
+ * va da x 1 a 350 e da y 28.84 (cima del ³) a 187.2 (base). Lo spostiamo in modo che la
+ * cima e il lato sinistro del disegno cadano esattamente sul margine.
  *
- * --logo-w = larghezza del file: su desktop circa 300px di disegno visibile.
- * La parte visibile è alta 142.44/335 della larghezza (≈ 0.425): Showcase e Browse
+ * --logo-w = larghezza del riquadro: su desktop circa 200px di disegno visibile (a 900px
+ * d'altezza). La parte visibile è alta 158.36/353 della larghezza: Showcase e Browse
  * usano la stessa misura per la testata.
  */
 .logo {
@@ -12,8 +12,8 @@
   --logo-margin: var(--space-m);
   position: fixed;
   z-index: 1;
-  top: calc(var(--logo-margin) - var(--logo-w) * 44.76 / 335);
-  left: calc(var(--logo-margin) - var(--logo-w) * 1 / 335);
+  top: calc(var(--logo-margin) - var(--logo-w) * 28.84 / 353);
+  left: calc(var(--logo-margin) - var(--logo-w) * 1 / 353);
   width: var(--logo-w);
   line-height: 0;
   pointer-events: none;
@@ -24,11 +24,32 @@
   display: block;
   width: 100%;
   height: auto;
+  overflow: visible;
+}
+
+/* Il ³ fluttua piano in verticale */
+.cube {
+  animation: float 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes float {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 11px; /* unità del disegno (su 232 di altezza) */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cube {
+    animation: none;
+  }
 }
 
 @media (min-width: 768px) and (orientation: landscape) {
   .logo {
-    --logo-w: calc(clamp(6rem, 19svh, 10.75rem) * 1.8);
+    --logo-w: calc(clamp(4.5rem, 13svh, 7rem) * 1.8);
     --logo-margin: 2rem;
   }
 }

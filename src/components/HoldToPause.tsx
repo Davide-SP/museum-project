@@ -9,18 +9,55 @@ import styles from "./HoldToPause.module.css";
 
 const TOUCH_SLOP = 8; // px: oltre questo spostamento del dito è uno scroll
 const RELEASE_MS = 320; // il cerchio si stringe e sfuma
+const ZONE_PAD = 24; // px: margine dell'area attorno a oggetto + etichetta
 
 // Dove la parola "trattieni" non compare: oggetti (lì c'è il soffio), etichette,
 // link, pulsanti, testi e il pannello di prova
 const NOT_EMPTY =
   "a, button, input, select, textarea, label, p, h1, h2, h3, li, [data-no-hold], [class*='leva-'], dialog";
 
+type Box = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * Aree attorno a ogni oggetto della vetrina: il rettangolo che contiene oggetto visibile
+ * ed etichetta ([data-hold-zone-part] dentro [data-hold-zone]), allargato di ZONE_PAD.
+ */
+function holdZones(): Box[] {
+  const zones: Box[] = [];
+  for (const zone of document.querySelectorAll("[data-hold-zone]")) {
+    let box: Box | null = null;
+    for (const part of zone.querySelectorAll("[data-hold-zone-part]")) {
+      const r = part.getBoundingClientRect();
+      if (!r.width && !r.height) continue;
+      box = box
+        ? {
+            left: Math.min(box.left, r.left),
+            top: Math.min(box.top, r.top),
+            right: Math.max(box.right, r.right),
+            bottom: Math.max(box.bottom, r.bottom),
+          }
+        : { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    }
+    if (box)
+      zones.push({
+        left: box.left - ZONE_PAD,
+        top: box.top - ZONE_PAD,
+        right: box.right + ZONE_PAD,
+        bottom: box.bottom + ZONE_PAD,
+      });
+  }
+  return zones;
+}
+
+const touches = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
 /**
  * Tenere premuto (più di 250 ms, con il mouse o con il dito fermo) ferma il respiro
  * nello stato esatto in cui si trova; rilasciando riparte da lì.
  *
  * Con il mouse, nelle aree vuote della gallery, sotto il cursore compare la parola
- * "trattieni". Tenendo premuto la parola sfuma e al suo posto, centrato sul cursore
+ * "trattieni". Non compare nell'area attorno a ogni oggetto e alla sua etichetta (né
+ * quando la parola stessa ci finirebbe dentro), così non si confonde con l'etichetta. Tenendo premuto la parola sfuma e al suo posto, centrato sul cursore
  * (o sotto il dito), un cerchio sottile continua a respirare con la stessa curva
  * dell'orologio mentre la gallery è ferma; accanto, i secondi trattenuti.
  */
@@ -64,6 +101,14 @@ export default function HoldToPause() {
 
     let raf = 0;
     let lastFrame = 0;
+
+    // Il cursore, o la parola sotto di lui, è nell'area di un oggetto?
+    const nearObject = () => {
+      const w = word.offsetWidth;
+      const y = mouseY + particleParams.holdWordOffset;
+      const self: Box = { left: mouseX - w / 2, top: mouseY, right: mouseX + w / 2, bottom: y + word.offsetHeight };
+      return holdZones().some((z) => touches(self, z));
+    };
 
     const detailOpen = () => root.classList.contains("detail-open");
     const wordWanted = () => hasMouse && mouseIn && overEmpty && !holding && !detailOpen();
@@ -195,7 +240,7 @@ export default function HoldToPause() {
         mouseX = e.clientX;
         mouseY = e.clientY;
         mouseIn = true;
-        overEmpty = e.target instanceof Element && e.target.closest(NOT_EMPTY) === null;
+        overEmpty = e.target instanceof Element && e.target.closest(NOT_EMPTY) === null && !nearObject();
         kick();
       }
       if (e.pointerId !== pointerId) return;

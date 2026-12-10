@@ -14,10 +14,13 @@ const display = localFont({
 
 // Geist e Geist Mono da Google Fonts: next/font li scarica durante la build e li serve
 // dal sito stesso, quindi il browser del visitatore non contatta mai Google.
+// Prova in corso: tutti i testi sono in Geist Mono. Geist resta disponibile come
+// --font-text (senza precaricamento, così non si scarica finché nessuno lo usa).
 const text = Geist({
   subsets: ["latin"],
   variable: "--font-text",
   display: "swap",
+  preload: false,
 });
 
 const mono = Geist_Mono({

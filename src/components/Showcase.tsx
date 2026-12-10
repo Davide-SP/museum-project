@@ -61,12 +61,12 @@ export default function Showcase() {
           } as CSSProperties;
 
           return (
-            <DetailLink key={o.id} slug={o.slug} className={styles.item} style={vars} data-side={side}>
+            <DetailLink key={o.id} slug={o.slug} className={styles.item} style={vars} data-side={side} data-hold-zone>
               <span className={styles.square} data-particle-anchor={o.slug}>
                 <Image className={styles.still} src={o.immagine} alt={o.nome} width={1600} height={1600} sizes="20vw" />
               </span>
-              <span className={styles.hit} aria-hidden />
-              <span className={styles.label}>
+              <span className={styles.hit} aria-hidden data-hold-zone-part />
+              <span className={styles.label} data-hold-zone-part>
                 <span className={styles.number}>({o.id})</span>
                 <span className={styles.verb} data-verb={o.slug}>{o.verbo}</span>
               </span>

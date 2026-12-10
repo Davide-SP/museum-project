@@ -374,7 +374,7 @@ export default function DetailOverlay() {
       .catch(() => undefined)
       .then(() => {
         swapping.current = false;
-        dialog.current?.scrollTo(0, 0);
+        dialog.current?.querySelector("[data-story]")?.scrollTo(0, 0);
         setState((s) => (s.shown ? { ...s, text: s.shown.slug } : s));
         a.animate([{ opacity: 0 }, { opacity: 1 }], { duration: TEXT_SWAP, easing: "ease-out", fill: "forwards" });
       });
@@ -421,7 +421,11 @@ export default function DetailOverlay() {
       s.style.transform = px ? `translateY(${px}px)` : "";
     };
     const onTouchStart = (e: TouchEvent) => {
-      startY = el.scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : -1;
+      // La pagina non scorre; scorre solo la descrizione se non ci sta (telefono).
+      // Se è già scorsa, trascinare in giù la riporta su invece di chiudere.
+      const story = e.target instanceof Element ? e.target.closest("[data-story]") : null;
+      const scrolled = story !== null && story.scrollTop > 0;
+      startY = !scrolled && e.touches.length === 1 ? e.touches[0].clientY : -1;
       pull = 0;
     };
     const onTouchMove = (e: TouchEvent) => {
@@ -528,7 +532,7 @@ export default function DetailOverlay() {
           <p className={styles.meta} data-reveal>
             {textObject.luogo} · {textObject.anno}
           </p>
-          <div className={styles.story} data-reveal>
+          <div className={styles.story} data-reveal data-story>
             {paragraphs.map((p, i) => (
               <p key={i}>{p}</p>
             ))}

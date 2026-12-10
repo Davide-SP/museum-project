@@ -14,19 +14,19 @@
 
 export type ShowcaseSpot = { x: number; y: number; label?: "left" | "right" };
 
-export const SQUARE_COLUMNS = 2.5;
+export const SQUARE_COLUMNS = 2.3;
 export const LABEL_LEFT_FROM = 80;
 
 /** In ordine di lettura (01 → 10): prima fila in alto, seconda in basso. */
 export const showcase: Record<string, ShowcaseSpot> = {
-  ventolin: { x: 6, y: 33 },
-  gabbiano: { x: 27, y: 38 },
-  compasso: { x: 48, y: 15 },
-  simba: { x: 70, y: 33 },
-  valigia: { x: 93, y: 17 },
-  hadot: { x: 7, y: 72 },
-  chiavi: { x: 24, y: 86 },
-  lego: { x: 46, y: 65 },
-  pesce: { x: 66, y: 72 },
-  daruma: { x: 92, y: 90 },
+  ventolin: { x: 6, y: 30 },
+  gabbiano: { x: 26, y: 36 },
+  compasso: { x: 47, y: 17 },
+  simba: { x: 69, y: 30 },
+  valigia: { x: 93, y: 20 },
+  hadot: { x: 7, y: 74 },
+  chiavi: { x: 24, y: 84 },
+  lego: { x: 45, y: 66 },
+  pesce: { x: 64, y: 80 },
+  daruma: { x: 92, y: 72 },
 };

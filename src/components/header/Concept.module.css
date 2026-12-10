@@ -4,10 +4,17 @@
  */
 .concept {
   width: min(34ch, 100%);
-  font-family: var(--font-text), sans-serif;
+  font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--text);
+}
+
+/* In vetrina più largo (meno righe, testata più bassa), senza mai arrivare al logo */
+@media (min-width: 768px) and (orientation: landscape) {
+  .concept {
+    width: min(56ch, 60vw);
+  }
 }
 
 .text {

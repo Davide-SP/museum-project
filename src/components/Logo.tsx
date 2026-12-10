@@ -1,11 +1,33 @@
-import Image from "next/image";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import styles from "./Logo.module.css";
 
-/** Il logo (public/brand/Logo.svg) in alto a sinistra, nello stesso margine della composizione. */
+/*
+ * Il logo è public/brand/Logo.svg, letto al momento della build e disegnato nella pagina
+ * (non come immagine) così il ³, l'ultimo tracciato del file, può fluttuare da solo.
+ * Se il file cambia, il sito lo segue; le misure per l'allineamento sono in Logo.module.css.
+ */
+function readLogo() {
+  const svg = readFileSync(join(process.cwd(), "public/brand/Logo.svg"), "utf8");
+  const viewBox = svg.match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 353 232";
+  const paths = [...svg.matchAll(/<path\b[^>]*\bd="([^"]+)"[^>]*>/g)].map((m) => ({
+    d: m[1],
+    fill: m[0].match(/\bfill="([^"]+)"/)?.[1] ?? "currentColor",
+  }));
+  return { viewBox, paths };
+}
+
+const logo = readLogo();
+
 export default function Logo() {
+  const last = logo.paths.length - 1;
   return (
     <h1 className={styles.logo}>
-      <Image className={styles.image} src="/brand/Logo.svg" alt="10m³" width={335} height={232} priority unoptimized />
+      <svg className={styles.image} viewBox={logo.viewBox} role="img" aria-label="10m³">
+        {logo.paths.map((p, i) => (
+          <path key={i} d={p.d} fill={p.fill} className={i === last ? styles.cube : undefined} />
+        ))}
+      </svg>
     </h1>
   );
 }
