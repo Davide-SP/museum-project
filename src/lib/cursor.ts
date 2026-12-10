@@ -13,6 +13,16 @@ export const cursor = {
 
 const listeners = new Set<Listener>();
 let started = false;
+let suspended = false;
+
+/** Con il dettaglio aperto la gallery è ferma: niente soffio. */
+export function setCursorSuspended(value: boolean) {
+  suspended = value;
+  if (value && cursor.active) {
+    cursor.active = false;
+    emit();
+  }
+}
 
 function emit() {
   listeners.forEach((fn) => fn());
@@ -26,7 +36,7 @@ function start() {
   window.addEventListener(
     "pointermove",
     (e) => {
-      if (e.pointerType !== "mouse") return;
+      if (e.pointerType !== "mouse" || suspended) return;
       cursor.x = e.clientX;
       cursor.y = e.clientY;
       cursor.active = true;

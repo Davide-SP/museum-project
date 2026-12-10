@@ -34,6 +34,7 @@ export const pointsVertex = /* glsl */ `
   uniform float uMorphStagger;
   uniform float uMorphArc;
   uniform float uPhotoHide;     // 1 = foto nascosta (in volo e subito dopo): particelle visibili
+  uniform float uAlpha;         // dissolvenza dell'intera nuvola (passaggio gallery ↔ dettaglio)
 
   attribute vec4 aColor;
   attribute float aEdge;
@@ -102,7 +103,7 @@ export const pointsVertex = /* glsl */ `
     float travel = clamp(amount / max(uEdgeSpread, 1e-4), 0.0, 1.0);
 
     vColor = color.rgb;
-    vAlpha = color.a * show * opacity * (1.0 - uFarFade * travel);
+    vAlpha = color.a * show * opacity * (1.0 - uFarFade * travel) * uAlpha;
   }
 `;
 
@@ -131,6 +132,7 @@ export const photoFragment = /* glsl */ `
   ${common}
   uniform sampler2D uMap;
   uniform float uPhotoHide;
+  uniform float uAlpha;
   varying vec2 vUv;
   varying vec2 vLocal;
 
@@ -140,7 +142,7 @@ export const photoFragment = /* glsl */ `
     photo *= (1.0 - field(vLocal).b) * uPhoto * (1.0 - uPhotoHide);
 
     vec4 tex = texture2D(uMap, vUv);
-    float a = tex.a * photo;
+    float a = tex.a * photo * uAlpha;
     if (a < 0.002) discard;
     gl_FragColor = vec4(tex.rgb, a);
   }

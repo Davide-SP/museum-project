@@ -14,12 +14,14 @@
   /* Colori */
   --bg: #f1f2f3;
   --light: #ffffff;
-  --text: #1e1e1c;
-  --text-secondary: #6b6a66;
+  --text: #090909;
+
+  /* Provvisorio: PP Neue Montreal Mono non è ancora tra i font del progetto */
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   /* Tipografia fluida */
   --fs-body: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
-  --fs-verb: clamp(2rem, 1.6rem + 1.2vw, 2.5rem);
+  --fs-verb: clamp(1.75rem, 1.4rem + 1.1vw, 2.25rem);
 
   /* Spaziature */
   --space-xs: 0.5rem;
@@ -79,4 +81,10 @@ html.is-holding * {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* Dettaglio aperto: la gallery sotto non scorre */
+html.detail-open,
+html.detail-open body {
+  overflow: hidden;
 }

@@ -1,0 +1,224 @@
+/*
+ * Dettaglio: vetro appannato, particelle sopra il vetro, testi sopra le particelle.
+ * Desktop (stessa media query della vetrina): oggetto fermo a sinistra (45%), testo a
+ * destra che scorre. Mobile: una colonna, oggetto in alto.
+ */
+
+.dialog {
+  --margin: var(--space-m);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Il fondo lo fa il vetro, che può comparire e sparire gradualmente */
+.dialog::backdrop {
+  background: transparent;
+}
+
+/*
+ * Vetro appannato: colore del fondo semitrasparente e sfocatura forte, nient'altro.
+ * Opacità e sfocatura arrivano dal pannello (--glass-opacity, --glass-blur); la condensa
+ * è l'opacità dell'intero vetro, animata.
+ */
+.glass {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  background: rgb(241 242 243 / var(--glass-opacity, 0.75));
+  -webkit-backdrop-filter: blur(var(--glass-blur, 28px));
+  backdrop-filter: blur(var(--glass-blur, 28px));
+  pointer-events: none;
+}
+
+/* Riduci trasparenza: un fondo pieno */
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.close {
+  all: unset;
+  position: fixed;
+  z-index: 3;
+  top: var(--margin);
+  right: var(--margin);
+  padding: 0.25rem 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:focus-visible,
+.navLink:focus-visible {
+  outline: var(--hairline) solid var(--text);
+  outline-offset: 0.25rem;
+}
+
+.layout {
+  position: relative;
+  z-index: 2;
+  min-height: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.media {
+  padding: calc(var(--margin) + 1.5rem) var(--margin) 0;
+}
+
+/* Il riquadro quadrato 1600×1600: qui arrivano le particelle */
+.frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+/* Immagini vere (oggetto e vicini, già caricati): visibili solo all'arrivo delle particelle */
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-m) var(--margin) var(--space-l);
+}
+
+.number {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.verb {
+  margin-top: 0.75rem;
+  transform-origin: 0 0;
+  font-family: var(--font-display), serif;
+  font-weight: 200;
+  font-size: clamp(4rem, 2rem + 5vw, 7.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-transform: lowercase;
+}
+
+.name {
+  margin-top: 0.75rem;
+  font-family: var(--font-display), serif;
+  font-weight: 200;
+  font-style: italic;
+  font-size: 1.75rem;
+  line-height: 1.15;
+}
+
+.meta {
+  margin-top: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.story {
+  margin-top: var(--space-l);
+  max-width: 65ch;
+  font-family: var(--font-text), sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+.story p + p {
+  margin-top: 1em;
+}
+
+.nav {
+  margin-top: auto;
+  padding-top: var(--space-xl);
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-m);
+}
+
+.navLink {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: inherit;
+  text-decoration: none;
+}
+
+.navNext {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.navVerb {
+  font-family: var(--font-display), serif;
+  font-weight: 200;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .navLink:hover .navVerb {
+    text-decoration: underline;
+    text-decoration-thickness: var(--hairline);
+    text-underline-offset: 0.2em;
+  }
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+  .dialog {
+    --margin: 2rem;
+  }
+
+  .layout {
+    grid-template-columns: 45% 1fr;
+  }
+
+  /* L'oggetto resta fermo mentre il testo scorre */
+  .media {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: var(--margin);
+  }
+
+  .frame {
+    width: min(100%, calc(100dvh - 2 * var(--margin)));
+  }
+
+  .text {
+    min-height: 100dvh;
+    padding: calc(var(--margin) + 4rem) calc(var(--margin) + 4rem) var(--margin) var(--margin);
+  }
+}

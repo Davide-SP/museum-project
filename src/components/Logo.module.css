@@ -1,0 +1,28 @@
+/*
+ * Logo in PP Rader Thin. La larghezza va da circa 300px su desktop a meno su schermi
+ * piccoli; il margine è lo stesso della pagina (vetrina: 2rem; sfoglia: --space-m).
+ */
+.logo {
+  position: fixed;
+  z-index: 1;
+  top: var(--space-m);
+  left: var(--space-m);
+  font-family: var(--font-logo), sans-serif;
+  font-weight: 100;
+  /* la scritta è larga circa 1.73em: 10.75rem ≈ 300px */
+  font-size: 2.5rem;
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+  .logo {
+    top: 2rem;
+    left: 2rem;
+    font-size: clamp(6rem, 19svh, 10.75rem);
+  }
+}

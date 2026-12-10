@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import Image from "next/image";
 import { objects } from "@/data/objects";
 import { LABEL_LEFT_FROM, SQUARE_COLUMNS, showcase } from "@/data/showcase";
+import DetailLink from "./detail/DetailLink";
 import styles from "./Showcase.module.css";
 
 /*
@@ -12,10 +13,17 @@ import styles from "./Showcase.module.css";
 
 const spots = objects.map((o) => showcase[o.slug] ?? { x: 50, y: 50 });
 
-// Quanto può essere grande il riquadro senza uscire dall'area, in frazione di
-// larghezza e altezza: decide l'oggetto più vicino a un bordo.
-const fitX = Math.min(...spots.map((s) => (2 * Math.min(s.x, 100 - s.x)) / 100));
-const fitY = Math.min(...spots.map((s) => (2 * Math.min(s.y, 100 - s.y)) / 100));
+// Quanto può essere grande il riquadro, in frazione di larghezza e altezza dell'area,
+// perché la parte visibile di ogni oggetto resti dentro: decide il più vicino a un bordo.
+// (Dal centro, il soggetto si estende di (bx - 0.5)·S a sinistra e (bx + bw - 0.5)·S a destra.)
+function fit(center: number, start: number, size: number) {
+  const c = center / 100;
+  const before = Math.max(1e-3, 0.5 - start);
+  const after = Math.max(1e-3, start + size - 0.5);
+  return Math.min(c / before, (1 - c) / after);
+}
+const fitX = Math.min(...objects.map((o, i) => fit(spots[i].x, o.bounds.x, o.bounds.w)));
+const fitY = Math.min(...objects.map((o, i) => fit(spots[i].y, o.bounds.y, o.bounds.h)));
 
 export default function Showcase() {
   const areaVars = { "--cols": SQUARE_COLUMNS, "--fit-x": fitX, "--fit-y": fitY } as CSSProperties;
@@ -36,15 +44,16 @@ export default function Showcase() {
           } as CSSProperties;
 
           return (
-            <figure key={o.id} className={styles.item} style={vars} data-side={side}>
-              <div className={styles.square} data-particle-anchor={o.slug}>
-                <Image className={styles.still} src={o.immagine} alt={o.slug} width={1600} height={1600} sizes="20vw" />
-              </div>
-              <figcaption className={styles.label}>
+            <DetailLink key={o.id} slug={o.slug} className={styles.item} style={vars} data-side={side}>
+              <span className={styles.square} data-particle-anchor={o.slug}>
+                <Image className={styles.still} src={o.immagine} alt={o.nome} width={1600} height={1600} sizes="20vw" />
+              </span>
+              <span className={styles.hit} aria-hidden />
+              <span className={styles.label}>
                 <span className={styles.number}>({o.id})</span>
-                <span className={styles.verb}>{o.verbo}</span>
-              </figcaption>
-            </figure>
+                <span className={styles.verb} data-verb={o.slug}>{o.verbo}</span>
+              </span>
+            </DetailLink>
           );
         })}
       </div>

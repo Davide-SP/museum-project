@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { MAX_COVERAGE, type MuseumObject } from "@/data/objects";
 import { breath } from "@/lib/breath";
 import { cursor } from "@/lib/cursor";
+import { getLifted } from "@/lib/detail";
 import { particleParams, subscribeParticleParams } from "@/lib/particle-params";
 import { particlesFor } from "@/lib/particle-budget";
 import { BlowField, FIELD_EXTENT } from "./blow-field";
@@ -41,9 +42,11 @@ type View = {
 
 const SIDE_STEP = 16; // px: il riquadro si rimisura a scatti, per non ricostruire a ogni pixel
 const PHOTO_RETURN = 0.35; // s: la foto torna dopo l'atterraggio
+/** s: la nuvola sfuma quando il dettaglio "solleva" il suo oggetto, e ricompare al ritorno. */
+export const LIFT_FADE = 0.15;
 
 /** Piano con la foto ritagliata sul soggetto: stesse dimensioni locali della nuvola. */
-function makePlane(width: number, height: number, b: MuseumObject["bounds"]) {
+export function makePlane(width: number, height: number, b: MuseumObject["bounds"]) {
   const geo = new THREE.PlaneGeometry(width, height);
   const uv = geo.getAttribute("uv") as THREE.BufferAttribute;
   for (let i = 0; i < uv.count; i++) {
@@ -54,7 +57,7 @@ function makePlane(width: number, height: number, b: MuseumObject["bounds"]) {
   return geo;
 }
 
-function makePoints(to: Shape, from: ShapeState) {
+export function makePoints(to: Shape, from: ShapeState) {
   const g = new THREE.BufferGeometry();
   const n = to.slots;
   const fromShape = new Float32Array(n * 3);
@@ -124,6 +127,7 @@ export default function ObjectCloud({ anchor, object, morph = false, preload }: 
   const [view, setView] = useState<View | null>(null);
   const shown = useRef<View | null>(null); // la stessa scena, leggibile subito dai callback
   const [field] = useState(() => new BlowField());
+  const alpha = useRef(1); // 0 mentre l'oggetto è nel dettaglio
 
   // Volo in corso: da dove e da quando (tempo del respiro: tenendo premuto si ferma
   // anche il volo).
@@ -237,6 +241,7 @@ export default function ObjectCloud({ anchor, object, morph = false, preload }: 
     uMorphStagger: { value: MORPH_STAGGER },
     uMorphArc: { value: MORPH_ARC },
     uPhotoHide: { value: 0 },
+    uAlpha: { value: 1 },
   }));
   const [photoUniforms] = useState(() => ({
     uPhoto: { value: 0 },
@@ -246,6 +251,7 @@ export default function ObjectCloud({ anchor, object, morph = false, preload }: 
     uFieldExtent: { value: FIELD_EXTENT },
     uMap: { value: null as THREE.Texture | null },
     uPhotoHide: { value: 0 },
+    uAlpha: { value: 1 },
   }));
 
   useFrame(({ size, gl, invalidate }, delta) => {
@@ -261,6 +267,20 @@ export default function ObjectCloud({ anchor, object, morph = false, preload }: 
     const p = particleParams;
     const fl = flight.current;
 
+    // Oggetto aperto nel dettaglio: qui sfuma (le sue particelle sono sopra il vetro)
+    const isLifted = getLifted() === object.slug;
+    const target = isLifted ? 0 : 1;
+    if (alpha.current !== target) {
+      const step = Math.min(delta, 1 / 30) / LIFT_FADE;
+      alpha.current = isLifted ? Math.max(0, alpha.current - step) : Math.min(1, alpha.current + step);
+      invalidate();
+    }
+    if (isLifted && fl.flying) {
+      // Con il respiro fermo un volo non finirebbe mai: lo chiudiamo qui, non si vede
+      fl.flying = false;
+      fl.landedAt = -Infinity;
+    }
+
     // La tela è fissa: l'oggetto segue il suo riquadro (il quadrato 1600×1600).
     const rect = el.getBoundingClientRect();
     const S = rect.width;
@@ -271,8 +291,8 @@ export default function ObjectCloud({ anchor, object, morph = false, preload }: 
     const cy = rect.top + (b.y + b.h / 2) * S;
     // Si anima solo ciò che è sullo schermo (o appena fuori)
     const onScreen = S > 0 && cy + margin > 0 && cy - margin < size.height;
-    g.visible = onScreen;
-    if (!onScreen) return;
+    g.visible = onScreen && alpha.current > 0;
+    if (!g.visible) return;
 
     g.position.set(cx - size.width / 2, size.height / 2 - cy, 0);
     g.scale.set(sideLocal, sideLocal, 1);
@@ -314,6 +334,7 @@ export default function ObjectCloud({ anchor, object, morph = false, preload }: 
     f.uField.value = field.texture;
     f.uMap.value = view.photo;
     f.uPhotoHide.value = photoHide;
+    f.uAlpha.value = alpha.current;
 
     const u = pm.uniforms;
     u.uPhoto.value = photoOn;
@@ -333,6 +354,7 @@ export default function ObjectCloud({ anchor, object, morph = false, preload }: 
     u.uBlowStrength.value = p.blowStrength;
     u.uMorph.value = progress;
     u.uPhotoHide.value = photoHide;
+    u.uAlpha.value = alpha.current;
   });
 
   if (!view) return null;

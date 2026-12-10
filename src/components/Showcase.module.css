@@ -18,7 +18,8 @@
     position: relative;
     z-index: 1;
     height: 100svh;
-    padding: var(--space-l);
+    /* margine uguale su tutti i lati */
+    padding: 2rem;
     overflow: hidden;
     -webkit-touch-callout: none;
   }
@@ -46,11 +47,35 @@
   width: var(--S);
   aspect-ratio: 1;
   translate: -50% -50%;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  /* solo oggetto ed etichetta rispondono al clic, non il riquadro vuoto */
+  pointer-events: none;
+}
+
+.item:focus-visible {
+  outline: none;
+}
+
+.item:focus-visible .label {
+  outline: var(--hairline) solid var(--text);
+  outline-offset: 0.25rem;
 }
 
 .square {
   position: absolute;
   inset: 0;
+}
+
+/* Area cliccabile: solo la parte visibile dell'oggetto, non tutto il quadrato */
+.hit {
+  position: absolute;
+  left: calc(var(--bx) * 100%);
+  top: calc(var(--by) * 100%);
+  width: calc(var(--bw) * 100%);
+  height: calc(var(--bh) * 100%);
+  pointer-events: auto;
 }
 
 /* Immagine ferma: solo con "riduci movimento" */
@@ -67,7 +92,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .square,
+  .hit,
   .label {
     cursor: pointer;
   }
@@ -77,6 +102,7 @@
 .label {
   position: absolute;
   top: calc(var(--by) * 100%);
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
   gap: calc(var(--S) * 0.02);
@@ -100,14 +126,14 @@
   font-size: max(0.625rem, calc(var(--S) * 0.05));
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
+  color: var(--text);
 }
 
 .verb {
   font-family: var(--font-display), serif;
   font-weight: 200;
   /* segue il riquadro: se la composizione si rimpicciolisce, anche il testo */
-  font-size: clamp(0.875rem, calc(var(--S) * 0.11), 2.5rem);
+  font-size: clamp(0.8125rem, calc(var(--S) * 0.095), 2.25rem);
   line-height: 1;
   text-transform: lowercase;
   letter-spacing: -0.01em;

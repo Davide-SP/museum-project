@@ -4,6 +4,7 @@ import { type CSSProperties, useEffect, useRef } from "react";
 import Image from "next/image";
 import { objects } from "@/data/objects";
 import { setActiveObject, useActiveObject } from "@/lib/active-object";
+import DetailLink from "./detail/DetailLink";
 import styles from "./Browse.module.css";
 
 /*
@@ -55,8 +56,13 @@ export default function Browse() {
   return (
     <main className={styles.browse} style={{ "--max-bw": maxW, "--max-bh": maxH } as CSSProperties}>
       <div className={styles.stage}>
-        {/* Un tocco sull'oggetto aprirà la pagina di dettaglio: per ora niente */}
-        <div className={styles.square} data-particle-anchor="stage">
+        {/* Un tocco sull'oggetto apre la sua pagina di dettaglio */}
+        <DetailLink
+          slug={objects[active].slug}
+          className={styles.square}
+          data-particle-anchor="stage"
+          aria-label={`${objects[active].verbo}: ${objects[active].nome}`}
+        >
           {objects.map((o, i) => (
             <Image
               key={o.id}
@@ -69,18 +75,18 @@ export default function Browse() {
               sizes="100vw"
             />
           ))}
-        </div>
+        </DetailLink>
         <p className={styles.counter} aria-live="polite">
           {pad(active + 1)} / {pad(objects.length)}
         </p>
       </div>
 
-      <ol className={styles.list} ref={list} data-no-hold>
+      <ol className={styles.list} ref={list} data-no-hold data-browse-list>
         {objects.map((o, i) => (
           <li key={o.id} className={styles.entry} data-active={i === active}>
             <button type="button" className={styles.button} onClick={() => goTo(i)}>
               <span className={styles.number}>({o.id})</span>
-              <span className={styles.verb}>{o.verbo}</span>
+              <span className={styles.verb} data-verb={o.slug}>{o.verbo}</span>
             </button>
           </li>
         ))}

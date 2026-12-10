@@ -1,31 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import { objects } from "@/data/objects";
 import { useActiveObject } from "@/lib/active-object";
 import { breath } from "@/lib/breath";
 import { subscribeCursor } from "@/lib/cursor";
+import { subscribeLifted } from "@/lib/detail";
 import { useShowcaseLayout } from "@/lib/layout";
+import { usePrefersReducedMotion } from "@/lib/motion";
 import { MAX_DPR, subscribeParticleParams } from "@/lib/particle-params";
 import ObjectCloud from "./ObjectCloud";
-
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
-function subscribeReducedMotion(cb: () => void) {
-  const mq = window.matchMedia(REDUCED_MOTION);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-}
-
-/** Lato server non sappiamo nulla: niente tela finché il client non conferma. */
-function usePrefersReducedMotion() {
-  return useSyncExternalStore(
-    subscribeReducedMotion,
-    () => window.matchMedia(REDUCED_MOTION).matches,
-    () => true
-  );
-}
 
 /**
  * La tela disegna solo quando serve: a ogni passo dell'orologio del respiro,
@@ -41,12 +26,15 @@ function Invalidator() {
     const unsubParams = subscribeParticleParams(() => invalidate());
     // Il soffio va disegnato anche a respiro fermo (es. durante la pausa a polmoni pieni)
     const unsubCursor = subscribeCursor(() => invalidate());
+    // La nuvola dell'oggetto aperto nel dettaglio sfuma anche a respiro fermo
+    const unsubLift = subscribeLifted(() => invalidate());
     window.addEventListener("scroll", invalidate as () => void, opts);
     window.addEventListener("resize", invalidate as () => void, opts);
     return () => {
       unsubBreath();
       unsubParams();
       unsubCursor();
+      unsubLift();
       window.removeEventListener("scroll", invalidate as () => void);
       window.removeEventListener("resize", invalidate as () => void);
     };

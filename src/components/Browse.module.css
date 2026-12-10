@@ -10,7 +10,8 @@
 .browse {
   --margin: var(--space-m);
   --stage-h: 55svh;
-  --counter-h: calc(var(--margin) + 1.5rem);
+  /* spazio in alto per logo e contatore */
+  --counter-h: calc(var(--margin) + 2.75rem);
   --item-h: 3.25rem;
   position: relative;
   z-index: 1;
@@ -36,6 +37,8 @@
 
 .square {
   position: relative;
+  display: block;
+  -webkit-tap-highlight-color: transparent;
   width: min(
     calc((100vw - 2 * var(--margin)) / var(--max-bw)),
     calc((var(--stage-h) - var(--counter-h)) / var(--max-bh)),
@@ -73,7 +76,7 @@
   font-size: 0.75rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
+  color: var(--text);
 }
 
 /* La lista: il verbo attivo si aggancia in cima; gli altri restano visibili sotto */
@@ -127,7 +130,7 @@
   font-size: 0.75rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
+  color: var(--text);
 }
 
 /* Dimensione fissa nella riga (niente salti nello scorrimento): il verbo attivo cresce in scala */

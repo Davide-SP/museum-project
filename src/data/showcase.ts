@@ -8,23 +8,25 @@
  *
  * Il riquadro è uguale per tutti (SQUARE_COLUMNS colonne su 12) e si rimpicciolisce
  * da solo se la finestra è troppo bassa o se un oggetto è troppo vicino al bordo,
- * così nessun riquadro esce dai margini.
+ * così nessun oggetto esce dai margini (conta la parte visibile, non il quadrato
+ * trasparente intorno).
  */
 
 export type ShowcaseSpot = { x: number; y: number; label?: "left" | "right" };
 
-export const SQUARE_COLUMNS = 2;
+export const SQUARE_COLUMNS = 2.5;
 export const LABEL_LEFT_FROM = 80;
 
+/** In ordine di lettura (01 → 10): prima fila in alto, seconda in basso. */
 export const showcase: Record<string, ShowcaseSpot> = {
-  ventolin: { x: 10, y: 24 },
-  gabbiano: { x: 31, y: 36 },
-  compasso: { x: 51, y: 20 },
-  vespa: { x: 71, y: 33 },
-  simba: { x: 89, y: 22 },
-  valigia: { x: 13, y: 70 },
-  hadot: { x: 33, y: 80 },
-  lego: { x: 53, y: 64 },
-  pesce: { x: 73, y: 79 },
-  daruma: { x: 90, y: 67 },
+  ventolin: { x: 6, y: 33 },
+  gabbiano: { x: 27, y: 38 },
+  compasso: { x: 48, y: 15 },
+  simba: { x: 70, y: 33 },
+  valigia: { x: 93, y: 17 },
+  hadot: { x: 7, y: 72 },
+  chiavi: { x: 24, y: 86 },
+  lego: { x: 46, y: 65 },
+  pesce: { x: 66, y: 72 },
+  daruma: { x: 92, y: 90 },
 };

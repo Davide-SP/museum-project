@@ -26,6 +26,16 @@ export const DEFAULTS = {
   blowRadius: 0.16,
   blowStrength: 0.04,
   blowReturn: 0.5,
+  grain: true, // grana sul fondo
+  grainOpacity: 0.03, // 0–0.1
+  grainSize: 1, // pixel dello schermo per granello
+  grainTint: false, // false: granelli chiari e scuri che lasciano il tono del fondo
+  grainColor: "#000000", // colore dei granelli quando grainTint è attivo
+  glassOpacity: 0.75, // vetro appannato del dettaglio: opacità del colore di fondo
+  glassBlur: 28, // px di sfocatura del vetro
+  glassSeconds: 1, // la condensa compare e si dissolve in questo tempo
+  flightSeconds: 1, // volo delle particelle (apertura, chiusura, cambio oggetto)
+  verbSeconds: 0.7, // scivolamento del verbo dall'etichetta al titolo
 };
 
 export type EffectDefaults = typeof DEFAULTS;
@@ -57,6 +67,16 @@ export type ParticleParams = {
   blowRadius: number;
   blowStrength: number;
   blowReturn: number;
+  grain: boolean;
+  grainOpacity: number;
+  grainSize: number;
+  grainTint: boolean;
+  grainColor: string;
+  glassOpacity: number;
+  glassBlur: number;
+  glassSeconds: number;
+  flightSeconds: number;
+  verbSeconds: number;
 };
 
 export function defaultParticleParams(): ParticleParams {
@@ -76,6 +96,16 @@ export function defaultParticleParams(): ParticleParams {
     blowRadius: d.blowRadius,
     blowStrength: d.blowStrength,
     blowReturn: d.blowReturn,
+    grain: d.grain,
+    grainOpacity: d.grainOpacity,
+    grainSize: d.grainSize,
+    grainTint: d.grainTint,
+    grainColor: d.grainColor,
+    glassOpacity: d.glassOpacity,
+    glassBlur: d.glassBlur,
+    glassSeconds: d.glassSeconds,
+    flightSeconds: d.flightSeconds,
+    verbSeconds: d.verbSeconds,
   };
 }
 

@@ -14,7 +14,7 @@
 
 import { DEFAULTS } from "./particle-params";
 
-export type PauseReason = "hold" | "hidden";
+export type PauseReason = "hold" | "hidden" | "detail";
 
 type Listener = () => void;
 
