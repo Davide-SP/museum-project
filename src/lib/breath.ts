@@ -60,8 +60,26 @@ class BreathClock {
 
   /** 0 = fine espirazione, 1 = polmoni pieni. */
   get value(): number {
+    return this.valueAt(this.phase);
+  }
+
+  /** Posizione nel ciclo, 0–1. */
+  get cycle(): number {
+    return this.phase;
+  }
+
+  /** Durata di un ciclo, in secondi. */
+  get period(): number {
+    return this.timing().period;
+  }
+
+  /**
+   * La stessa curva del respiro in un punto qualsiasi del ciclo (0–1): per ciò che deve
+   * continuare a respirare mentre l'orologio è fermo (il cerchio del "trattieni").
+   */
+  valueAt(cycle: number): number {
     const { period, hold, inhale, exhale } = this.timing();
-    const t = this.phase * period;
+    const t = (((cycle % 1) + 1) % 1) * period;
     let v: number;
     if (t < inhale) v = 0.5 - 0.5 * Math.cos(Math.PI * (t / inhale));
     else if (t < inhale + hold) v = 1;

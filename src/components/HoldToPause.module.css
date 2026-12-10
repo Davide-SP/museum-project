@@ -1,0 +1,68 @@
+/* Sopra la gallery, sotto il dettaglio (che sta nel top layer) */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+}
+
+.word,
+.ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* "trattieni": solo dove c'è un mouse */
+.word {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  transition: opacity 0.25s ease;
+}
+
+.word[data-visible="true"] {
+  opacity: 1;
+}
+
+@media not ((hover: hover) and (pointer: fine)) {
+  .word {
+    display: none;
+  }
+}
+
+/* Il cerchio è centrato nel punto (0,0) del contenitore, che segue il cursore */
+.ring {
+  transition: opacity 0.32s ease-in;
+}
+
+.ring[data-visible="true"] {
+  opacity: 1;
+  transition: opacity 0.2s ease-out;
+}
+
+.circle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: -50% -50%;
+  border: var(--hairline) solid var(--text);
+  border-radius: 50%;
+}
+
+.count {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}

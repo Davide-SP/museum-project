@@ -1,28 +1,34 @@
 /*
- * Logo in PP Rader Thin. La larghezza va da circa 300px su desktop a meno su schermi
- * piccoli; il margine è lo stesso della pagina (vetrina: 2rem; sfoglia: --space-m).
+ * Logo da public/brand/Logo.svg (335×232). Il disegno non riempie tutto il riquadro:
+ * va da x 1 a 323 e da y 44.76 (cima del ³ e dell'1) a 187.2 (base). Lo spostiamo
+ * in modo che la cima e il lato sinistro del disegno cadano esattamente sul margine.
+ *
+ * --logo-w = larghezza del file: su desktop circa 300px di disegno visibile.
+ * La parte visibile è alta 142.44/335 della larghezza (≈ 0.425): Showcase e Browse
+ * usano la stessa misura per la testata.
  */
 .logo {
+  --logo-w: 4.5rem;
+  --logo-margin: var(--space-m);
   position: fixed;
   z-index: 1;
-  top: var(--space-m);
-  left: var(--space-m);
-  font-family: var(--font-logo), sans-serif;
-  font-weight: 100;
-  /* la scritta è larga circa 1.73em: 10.75rem ≈ 300px */
-  font-size: 2.5rem;
-  line-height: 0.8;
-  letter-spacing: -0.02em;
-  color: var(--text);
-  white-space: nowrap;
+  top: calc(var(--logo-margin) - var(--logo-w) * 44.76 / 335);
+  left: calc(var(--logo-margin) - var(--logo-w) * 1 / 335);
+  width: var(--logo-w);
+  line-height: 0;
   pointer-events: none;
   user-select: none;
 }
 
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 @media (min-width: 768px) and (orientation: landscape) {
   .logo {
-    top: 2rem;
-    left: 2rem;
-    font-size: clamp(6rem, 19svh, 10.75rem);
+    --logo-w: calc(clamp(6rem, 19svh, 10.75rem) * 1.8);
+    --logo-margin: 2rem;
   }
 }

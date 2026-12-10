@@ -4,6 +4,8 @@ import { type CSSProperties, useEffect, useRef } from "react";
 import Image from "next/image";
 import { objects } from "@/data/objects";
 import { setActiveObject, useActiveObject } from "@/lib/active-object";
+import { DISPERSION } from "@/lib/dispersion";
+import Concept from "./header/Concept";
 import DetailLink from "./detail/DetailLink";
 import styles from "./Browse.module.css";
 
@@ -54,7 +56,16 @@ export default function Browse() {
   };
 
   return (
-    <main className={styles.browse} style={{ "--max-bw": maxW, "--max-bh": maxH } as CSSProperties}>
+    <main
+      className={styles.browse}
+      style={{ "--max-bw": maxW, "--max-bh": maxH, "--dispersion": DISPERSION } as CSSProperties}
+    >
+      <header className={styles.header}>
+        <Concept />
+      </header>
+      <p className={styles.counter} aria-live="polite">
+        {pad(active + 1)} / {pad(objects.length)}
+      </p>
       <div className={styles.stage}>
         {/* Un tocco sull'oggetto apre la sua pagina di dettaglio */}
         <DetailLink
@@ -76,9 +87,6 @@ export default function Browse() {
             />
           ))}
         </DetailLink>
-        <p className={styles.counter} aria-live="polite">
-          {pad(active + 1)} / {pad(objects.length)}
-        </p>
       </div>
 
       <ol className={styles.list} ref={list} data-no-hold data-browse-list>

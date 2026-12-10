@@ -9,16 +9,18 @@
 
 .browse {
   --margin: var(--space-m);
-  --stage-h: 55svh;
-  /* spazio in alto per logo e contatore */
-  --counter-h: calc(var(--margin) + 2.75rem);
+  /* altezza della parte visibile del logo (Logo.module.css: 4.5rem × 142.44 / 335) */
+  --logo-h: calc(4.5rem * 142.44 / 335);
   --item-h: 3.25rem;
+  /* la lista mostra il verbo attivo e un paio dei successivi */
+  --list-h: calc(var(--item-h) * 3.5 + var(--hint-h) + var(--margin));
   position: relative;
   z-index: 1;
   height: 100svh;
   overflow: hidden;
   display: grid;
-  grid-template-rows: var(--stage-h) 1fr;
+  /* testata (logo + concept), oggetto, lista */
+  grid-template-rows: auto minmax(0, 1fr) var(--list-h);
 }
 
 @media (min-width: 768px) and (orientation: landscape) {
@@ -27,11 +29,20 @@
   }
 }
 
+/* Il concept sotto il logo, prima dell'oggetto */
+.header {
+  padding: calc(var(--margin) + var(--logo-h) + var(--space-s)) var(--margin) 0;
+}
+
+/*
+ * L'oggetto occupa lo spazio che resta. Sopra e sotto il riquadro resta lo spazio
+ * delle particelle disperse (--dispersion riquadri), così non toccano il testo.
+ */
 .stage {
-  position: relative;
   display: grid;
   place-items: center;
-  padding: var(--counter-h) var(--margin) 0;
+  padding: 0 var(--margin);
+  container-type: size;
   -webkit-touch-callout: none;
 }
 
@@ -40,9 +51,9 @@
   display: block;
   -webkit-tap-highlight-color: transparent;
   width: min(
-    calc((100vw - 2 * var(--margin)) / var(--max-bw)),
-    calc((var(--stage-h) - var(--counter-h)) / var(--max-bh)),
-    calc(var(--stage-h) - var(--counter-h))
+    calc((100cqw) / var(--max-bw)),
+    calc(100cqh / (var(--max-bh) + 2 * var(--dispersion))),
+    calc(100cqh / (1 + 2 * var(--dispersion)))
   );
   aspect-ratio: 1;
 }
@@ -72,7 +83,7 @@
   position: absolute;
   top: var(--margin);
   right: var(--margin);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.75rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -88,7 +99,7 @@
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
   /* l'ultimo verbo deve poter arrivare in cima */
-  padding-bottom: calc(100svh - var(--stage-h) - var(--item-h));
+  padding-bottom: calc(var(--list-h) - var(--item-h));
 }
 
 .list::-webkit-scrollbar {
@@ -126,7 +137,7 @@
 }
 
 .number {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.75rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;

@@ -2,6 +2,8 @@ import type { CSSProperties } from "react";
 import Image from "next/image";
 import { objects } from "@/data/objects";
 import { LABEL_LEFT_FROM, SQUARE_COLUMNS, showcase } from "@/data/showcase";
+import { DISPERSION } from "@/lib/dispersion";
+import Concept from "./header/Concept";
 import DetailLink from "./detail/DetailLink";
 import styles from "./Showcase.module.css";
 
@@ -25,12 +27,27 @@ function fit(center: number, start: number, size: number) {
 const fitX = Math.min(...objects.map((o, i) => fit(spots[i].x, o.bounds.x, o.bounds.w)));
 const fitY = Math.min(...objects.map((o, i) => fit(spots[i].y, o.bounds.y, o.bounds.h)));
 
+// Sopra e sotto gli oggetti resta lo spazio delle particelle disperse (DISPERSION·S),
+// così non arrivano mai al testo della testata né alla riga in basso. Il campo degli
+// oggetti è alto H - 2·DISPERSION·S: perché ci stia tutto, S ≤ fitY·H / (1 + 2·DISPERSION·fitY).
+const fitYWithGaps = fitY / (1 + 2 * DISPERSION * fitY);
+
 export default function Showcase() {
-  const areaVars = { "--cols": SQUARE_COLUMNS, "--fit-x": fitX, "--fit-y": fitY } as CSSProperties;
+  const areaVars = {
+    "--cols": SQUARE_COLUMNS,
+    "--fit-x": fitX,
+    "--fit-y": fitYWithGaps,
+    "--dispersion": DISPERSION,
+  } as CSSProperties;
 
   return (
     <main className={styles.showcase}>
+      {/* Testata: a sinistra lo spazio del logo (fisso, fuori da qui), a destra il concept */}
+      <header className={styles.header}>
+        <Concept />
+      </header>
       <div className={styles.area} style={areaVars}>
+        <div className={styles.field}>
         {objects.map((o, i) => {
           const spot = spots[i];
           const side = spot.label ?? (spot.x >= LABEL_LEFT_FROM ? "left" : "right");
@@ -56,6 +73,7 @@ export default function Showcase() {
             </DetailLink>
           );
         })}
+        </div>
       </div>
     </main>
   );

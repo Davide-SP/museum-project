@@ -40,6 +40,9 @@ type Values = {
   glassSeconds: number;
   flightSeconds: number;
   verbSeconds: number;
+  holdWordOffset: number;
+  holdWordLag: number;
+  holdCircle: [number, number];
 };
 
 function defaultValues(): Values {
@@ -69,6 +72,9 @@ function defaultValues(): Values {
     glassSeconds: d.glassSeconds,
     flightSeconds: d.flightSeconds,
     verbSeconds: d.verbSeconds,
+    holdWordOffset: d.holdWordOffset,
+    holdWordLag: d.holdWordLag,
+    holdCircle: [d.holdCircleMin, d.holdCircleMax],
   };
 }
 
@@ -104,6 +110,10 @@ function toDefaultsSnippet(): string {
     glassSeconds: p.glassSeconds,
     flightSeconds: p.flightSeconds,
     verbSeconds: p.verbSeconds,
+    holdWordOffset: p.holdWordOffset,
+    holdWordLag: p.holdWordLag,
+    holdCircleMin: p.holdCircleMin,
+    holdCircleMax: p.holdCircleMax,
   };
   // Il numero di particelle vale per il tipo di schermo su cui stai provando
   if (isDesktopCount()) out.countDesktop = p.count;
@@ -174,6 +184,11 @@ export default function DevPanel() {
       flightSeconds: { label: "volo particelle (s)", value: init.flightSeconds, min: 0.2, max: 3, step: 0.05 },
       verbSeconds: { label: "scivolamento verbo (s)", value: init.verbSeconds, min: 0.1, max: 2, step: 0.05 },
     }),
+    Trattieni: folder({
+      holdWordOffset: { label: "parola: distanza (px)", value: init.holdWordOffset, min: 0, max: 80, step: 1 },
+      holdWordLag: { label: "parola: ritardo (s)", value: init.holdWordLag, min: 0, max: 1, step: 0.01 },
+      holdCircle: { label: "cerchio: diametro min–max (px)", value: init.holdCircle, min: 4, max: 160, step: 1 },
+    }),
     "Ripristina predefiniti": button(() => setRef.current?.(defaultValues())),
     "Copia valori": button(() => copyText(toDefaultsSnippet())),
   }));
@@ -209,6 +224,10 @@ export default function DevPanel() {
       glassSeconds: v.glassSeconds,
       flightSeconds: v.flightSeconds,
       verbSeconds: v.verbSeconds,
+      holdWordOffset: v.holdWordOffset,
+      holdWordLag: v.holdWordLag,
+      holdCircleMin: v.holdCircle[0],
+      holdCircleMax: v.holdCircle[1],
     });
   }, [v]);
 

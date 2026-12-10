@@ -1,23 +1,156 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { breath } from "@/lib/breath";
+import { HOLD_DELAY } from "@/lib/hold";
+import { prefersReducedMotion } from "@/lib/motion";
+import { particleParams } from "@/lib/particle-params";
+import styles from "./HoldToPause.module.css";
 
-const TOUCH_DELAY = 250; // ms: il dito deve restare fermo almeno così
-const TOUCH_SLOP = 8; // px: oltre questo spostamento è uno scroll
+const TOUCH_SLOP = 8; // px: oltre questo spostamento del dito è uno scroll
+const RELEASE_MS = 320; // il cerchio si stringe e sfuma
+
+// Dove la parola "trattieni" non compare: oggetti (lì c'è il soffio), etichette,
+// link, pulsanti, testi e il pannello di prova
+const NOT_EMPTY =
+  "a, button, input, select, textarea, label, p, h1, h2, h3, li, [data-no-hold], [class*='leva-'], dialog";
 
 /**
- * Tenere premuto (mouse subito, dito fermo per più di 250 ms) ferma il respiro
+ * Tenere premuto (più di 250 ms, con il mouse o con il dito fermo) ferma il respiro
  * nello stato esatto in cui si trova; rilasciando riparte da lì.
+ *
+ * Con il mouse, nelle aree vuote della gallery, sotto il cursore compare la parola
+ * "trattieni". Tenendo premuto la parola sfuma e al suo posto, centrato sul cursore
+ * (o sotto il dito), un cerchio sottile continua a respirare con la stessa curva
+ * dell'orologio mentre la gallery è ferma; accanto, i secondi trattenuti.
  */
 export default function HoldToPause() {
+  const wordRef = useRef<HTMLSpanElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const circleRef = useRef<HTMLSpanElement>(null);
+  const countRef = useRef<HTMLSpanElement>(null);
+
   useEffect(() => {
     const root = document.documentElement;
+    const word = wordRef.current!;
+    const ring = ringRef.current!;
+    const circle = circleRef.current!;
+    const count = countRef.current!;
+    const hasMouse = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
     let holding = false;
     let timer = 0;
     let pointerId = -1;
     let startX = 0;
     let startY = 0;
+
+    // Cursore (posizione vera) e parola (che lo segue in ritardo)
+    let mouseX = 0;
+    let mouseY = 0;
+    let mouseIn = false;
+    let overEmpty = false;
+    let wordX = 0;
+    let wordY = 0;
+    let wordPlaced = false;
+
+    // Cerchio: dove, da quando e da che punto del respiro
+    let ringX = 0;
+    let ringY = 0;
+    let ringShown = false;
+    let heldSince = 0;
+    let cycleAtStart = 0;
+    let lastSecond = -1;
+    let releaseAnim: Animation | null = null;
+
+    let raf = 0;
+    let lastFrame = 0;
+
+    const detailOpen = () => root.classList.contains("detail-open");
+    const wordWanted = () => hasMouse && mouseIn && overEmpty && !holding && !detailOpen();
+
+    const diameter = (now: number) => {
+      const p = particleParams;
+      const min = Math.min(p.holdCircleMin, p.holdCircleMax);
+      const max = Math.max(p.holdCircleMin, p.holdCircleMax);
+      if (prefersReducedMotion()) return (min + max) / 2;
+      const cycle = cycleAtStart + (now - heldSince) / 1000 / breath.period;
+      return min + (max - min) * breath.valueAt(cycle);
+    };
+
+    const drawRing = (now: number) => {
+      const d = diameter(now);
+      circle.style.width = circle.style.height = `${d}px`;
+      ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
+      count.style.transform = `translate(${d / 2 + 8}px, -50%)`;
+      const s = Math.floor((now - heldSince) / 1000);
+      if (s !== lastSecond) {
+        lastSecond = s;
+        count.textContent = `${s} s`;
+      }
+    };
+
+    const frame = (now: number) => {
+      raf = 0;
+      const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.1) : 0;
+      lastFrame = now;
+      let moving = false;
+
+      // Parola: segue il cursore con un ritardo morbido (smorzamento esponenziale)
+      const wanted = wordWanted();
+      if (wanted && !wordPlaced) {
+        wordX = mouseX;
+        wordY = mouseY;
+        wordPlaced = true;
+      } else if (wordPlaced) {
+        const lag = Math.max(particleParams.holdWordLag, 0);
+        const k = lag > 0 ? 1 - Math.exp(-dt / lag) : 1;
+        wordX += (mouseX - wordX) * k;
+        wordY += (mouseY - wordY) * k;
+        moving = Math.hypot(mouseX - wordX, mouseY - wordY) > 0.1;
+      }
+      word.style.transform = `translate3d(${wordX}px, ${wordY + particleParams.holdWordOffset}px, 0) translateX(-50%)`;
+      word.dataset.visible = String(wanted);
+
+      if (ringShown) drawRing(now);
+
+      if (moving || ringShown) raf = requestAnimationFrame(frame);
+      else lastFrame = 0;
+    };
+
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+
+    const showRing = (x: number, y: number) => {
+      releaseAnim?.cancel();
+      releaseAnim = null;
+      ringX = x;
+      ringY = y;
+      heldSince = performance.now();
+      cycleAtStart = breath.cycle;
+      lastSecond = -1;
+      ringShown = true;
+      drawRing(heldSince);
+      ring.dataset.visible = "true";
+      if (!prefersReducedMotion())
+        circle.animate([{ transform: "scale(0.6)" }, { transform: "none" }], {
+          duration: 300,
+          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        });
+      kick();
+    };
+
+    const hideRing = () => {
+      if (!ringShown) return;
+      ringShown = false;
+      ring.dataset.visible = "false";
+      if (!prefersReducedMotion())
+        releaseAnim = circle.animate([{ transform: "none" }, { transform: "scale(0.4)" }], {
+          duration: RELEASE_MS,
+          easing: "ease-in",
+          fill: "forwards",
+        });
+    };
 
     const begin = () => {
       timer = 0;
@@ -26,6 +159,7 @@ export default function HoldToPause() {
       root.classList.add("is-holding");
       window.getSelection()?.removeAllRanges();
       breath.pause("hold");
+      showRing(startX, startY);
     };
 
     const end = () => {
@@ -36,29 +170,43 @@ export default function HoldToPause() {
       holding = false;
       root.classList.remove("is-holding");
       breath.resume("hold");
+      hideRing();
+      kick();
     };
 
-    // Il pannello di prova e le zone segnate data-no-hold (la lista dei verbi su mobile)
-    // non mettono in pausa nulla
+    // Il pannello di prova, le zone segnate data-no-hold (la lista dei verbi su mobile)
+    // e il dettaglio aperto non mettono in pausa nulla
     const ignored = (e: Event) =>
-      e.target instanceof Element && e.target.closest("[class*='leva-'], [data-no-hold]") !== null;
+      detailOpen() ||
+      (e.target instanceof Element && e.target.closest("[class*='leva-'], [data-no-hold]") !== null);
 
     const onDown = (e: PointerEvent) => {
       if (!e.isPrimary || ignored(e)) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
       pointerId = e.pointerId;
-      if (e.pointerType === "mouse") {
-        if (e.button === 0) begin();
-        return;
-      }
       startX = e.clientX;
       startY = e.clientY;
       clearTimeout(timer);
-      timer = window.setTimeout(begin, TOUCH_DELAY);
+      timer = window.setTimeout(begin, HOLD_DELAY);
     };
 
     const onMove = (e: PointerEvent) => {
-      if (e.pointerId !== pointerId || !timer) return;
-      if (Math.hypot(e.clientX - startX, e.clientY - startY) > TOUCH_SLOP) {
+      if (e.pointerType === "mouse") {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        mouseIn = true;
+        overEmpty = e.target instanceof Element && e.target.closest(NOT_EMPTY) === null;
+        kick();
+      }
+      if (e.pointerId !== pointerId) return;
+      if (holding) {
+        // Il cerchio resta centrato sul cursore (o sul dito)
+        ringX = e.clientX;
+        ringY = e.clientY;
+      } else if (e.pointerType === "mouse") {
+        startX = e.clientX;
+        startY = e.clientY;
+      } else if (timer && Math.hypot(e.clientX - startX, e.clientY - startY) > TOUCH_SLOP) {
         clearTimeout(timer);
         timer = 0;
       }
@@ -71,26 +219,54 @@ export default function HoldToPause() {
     // Con il dito, quando parte lo scroll il browser annulla il puntatore
     const onCancel = onUp;
 
+    const onLeave = () => {
+      mouseIn = false;
+      kick();
+    };
+
+    const onBlur = () => {
+      onLeave();
+      end();
+    };
+
     const onContextMenu = (e: Event) => {
       if (holding || timer) e.preventDefault();
     };
+
+    // Il dettaglio si apre e si chiude senza che il mouse si muova
+    const classes = new MutationObserver(kick);
+    classes.observe(root, { attributes: true, attributeFilter: ["class"] });
 
     window.addEventListener("pointerdown", onDown, { passive: true });
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerup", onUp, { passive: true });
     window.addEventListener("pointercancel", onCancel, { passive: true });
-    window.addEventListener("blur", end);
+    root.addEventListener("mouseleave", onLeave);
+    window.addEventListener("blur", onBlur);
     window.addEventListener("contextmenu", onContextMenu);
     return () => {
       end();
+      cancelAnimationFrame(raf);
+      classes.disconnect();
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
-      window.removeEventListener("blur", end);
+      root.removeEventListener("mouseleave", onLeave);
+      window.removeEventListener("blur", onBlur);
       window.removeEventListener("contextmenu", onContextMenu);
     };
   }, []);
 
-  return null;
+  return (
+    <div className={styles.layer} aria-hidden>
+      <span ref={wordRef} className={styles.word} data-visible="false">
+        trattieni
+      </span>
+      <div ref={ringRef} className={styles.ring} data-visible="false">
+        <span ref={circleRef} className={styles.circle} />
+        <span ref={countRef} className={styles.count} />
+      </div>
+    </div>
+  );
 }

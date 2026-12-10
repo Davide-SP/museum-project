@@ -1,0 +1,25 @@
+/*
+ * Testo del concept. Il margine superiore della prima riga è tagliato all'altezza
+ * delle maiuscole (text-box), così il testo si allinea in alto con il logo.
+ */
+.concept {
+  width: min(34ch, 100%);
+  font-family: var(--font-text), sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.text {
+  text-box: trim-start cap alphabetic;
+}
+
+/* separata da una riga vuota */
+.question {
+  margin-top: 1.5em;
+  font-family: var(--font-display), serif;
+  font-style: italic;
+  font-weight: 200;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}

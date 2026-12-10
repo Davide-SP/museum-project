@@ -15,9 +15,8 @@
   --bg: #f1f2f3;
   --light: #ffffff;
   --text: #090909;
-
-  /* Provvisorio: PP Neue Montreal Mono non è ancora tra i font del progetto */
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* testi di servizio (es. "trattieni"): lo stesso nero, più leggero */
+  --text-secondary: rgb(9 9 9 / 0.55);
 
   /* Tipografia fluida */
   --fs-body: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
@@ -29,6 +28,9 @@
   --space-m: 1.5rem;
   --space-l: clamp(2rem, 1.5rem + 2vw, 3.5rem);
   --space-xl: clamp(4rem, 3rem + 4vw, 8rem);
+
+  /* Altezza della riga "tieni premuto per trattenere" in basso a destra */
+  --hint-h: 1rem;
 
   /* Linee sottili */
   --hairline: 1px;

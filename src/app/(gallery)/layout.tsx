@@ -4,6 +4,7 @@ import Grain from "@/components/Grain";
 import HoldToPause from "@/components/HoldToPause";
 import Logo from "@/components/Logo";
 import Showcase from "@/components/Showcase";
+import HoldHint from "@/components/header/HoldHint";
 import DetailOverlay from "@/components/detail/DetailOverlay";
 import DevTools from "@/components/dev/DevTools";
 import ParticleField from "@/components/particles/ParticleField";
@@ -27,6 +28,7 @@ export default function GalleryLayout({ children, modal }: LayoutProps<"/">) {
       <Logo />
       <Showcase />
       <Browse />
+      <HoldHint />
       <HoldToPause />
       <Suspense fallback={null}>
         <DetailOverlay />

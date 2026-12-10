@@ -3,8 +3,7 @@
 import { type ComponentProps, useRef } from "react";
 import Link from "next/link";
 import { openedFromGallery } from "@/lib/detail";
-
-const HOLD_IS_NOT_CLICK = 300; // ms: una pressione più lunga è "tieni premuto", non un clic
+import { HOLD_DELAY } from "@/lib/hold";
 
 type Props = Omit<ComponentProps<typeof Link>, "href"> & { slug: string };
 
@@ -28,7 +27,7 @@ export default function DetailLink({ slug, onClick, onPointerDown, ...rest }: Pr
       }}
       onClick={(e) => {
         // e.detail === 0: attivato da tastiera, nessuna pressione da misurare
-        const held = e.detail !== 0 && e.timeStamp - pressedAt.current > HOLD_IS_NOT_CLICK;
+        const held = e.detail !== 0 && e.timeStamp - pressedAt.current > HOLD_DELAY;
         pressedAt.current = 0;
         if (held) {
           e.preventDefault();

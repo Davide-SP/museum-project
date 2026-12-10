@@ -14,20 +14,29 @@
 
 @media (min-width: 768px) and (orientation: landscape) {
   .showcase {
-    display: block;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
     position: relative;
     z-index: 1;
     height: 100svh;
-    /* margine uguale su tutti i lati */
-    padding: 2rem;
+    /* margine uguale su tutti i lati; sotto resta la riga "tieni premuto per trattenere" */
+    padding: 2rem 2rem calc(2rem + var(--hint-h));
     overflow: hidden;
     -webkit-touch-callout: none;
   }
 }
 
+/* Alta almeno quanto il logo (fisso, stessa misura di Logo.module.css), di più se il testo lo chiede.
+   La cima del logo cade sul margine, come la prima riga del concept (tagliata alle maiuscole). */
+.header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  min-height: calc(clamp(6rem, 19svh, 10.75rem) * 1.8 * 142.44 / 335);
+}
+
 .area {
   position: relative;
-  height: 100%;
   container-type: size;
   --gutter: var(--space-m);
   --col: calc((100cqw - 11 * var(--gutter)) / 12);
@@ -37,6 +46,12 @@
     calc(var(--fit-y) * 100cqh)
   );
   --label-gap: calc(var(--S) * 0.06);
+}
+
+/* Il campo degli oggetti: l'area meno lo spazio delle particelle disperse, sopra e sotto */
+.field {
+  position: absolute;
+  inset: calc(var(--S) * var(--dispersion)) 0;
 }
 
 /* Il figure È il riquadro: tutto ciò che contiene si misura in frazioni del quadrato */
@@ -120,9 +135,9 @@
   text-align: right;
 }
 
-/* Il font giusto per i numeri verrà collegato più avanti */
+/* Numeri in Geist Mono */
 .number {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-mono), ui-monospace, monospace;
   font-size: max(0.625rem, calc(var(--S) * 0.05));
   line-height: 1;
   font-variant-numeric: tabular-nums;
