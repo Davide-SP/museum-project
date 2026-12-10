@@ -59,14 +59,19 @@ function decodeAlpha(buf) {
 for (const file of readdirSync(DIR).filter((f) => f.endsWith(".png")).sort()) {
   const { width, height, rgba } = decodeAlpha(readFileSync(join(DIR, file)));
   let x0 = width, y0 = height, x1 = -1, y1 = -1;
+  let area = 0;
   for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++)
-      if (rgba[(y * width + x) * 4 + 3] > ALPHA_THRESHOLD) {
+    for (let x = 0; x < width; x++) {
+      const alpha = rgba[(y * width + x) * 4 + 3];
+      if (alpha > ALPHA_THRESHOLD) {
         if (x < x0) x0 = x; if (x > x1) x1 = x;
         if (y < y0) y0 = y; if (y > y1) y1 = y;
       }
+      // stessa soglia del campionamento delle particelle (ALPHA_MIN in sample-image.ts)
+      if (alpha >= 24) area += alpha / 255;
+    }
   const r = (v) => Math.round(v * 10000) / 10000;
   console.log(
-    `${file}: bounds { x: ${r(x0 / width)}, y: ${r(y0 / height)}, w: ${r((x1 - x0 + 1) / width)}, h: ${r((y1 - y0 + 1) / height)} }`
+    `${file}: bounds { x: ${r(x0 / width)}, y: ${r(y0 / height)}, w: ${r((x1 - x0 + 1) / width)}, h: ${r((y1 - y0 + 1) / height)} }, coverage: ${r(area / (width * height))}`
   );
 }

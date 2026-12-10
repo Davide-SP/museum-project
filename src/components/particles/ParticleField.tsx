@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import { objects } from "@/data/objects";
+import { useActiveObject } from "@/lib/active-object";
 import { breath } from "@/lib/breath";
 import { subscribeCursor } from "@/lib/cursor";
+import { useShowcaseLayout } from "@/lib/layout";
 import { MAX_DPR, subscribeParticleParams } from "@/lib/particle-params";
 import ObjectCloud from "./ObjectCloud";
 
@@ -52,9 +54,21 @@ function Invalidator() {
   return null;
 }
 
+/** Sfoglia: una sola nuvola che vola da un oggetto all'altro. */
+function BrowseCloud() {
+  const active = useActiveObject();
+  // Prima i vicini (dove è più probabile andare), poi gli altri
+  const preload = useMemo(
+    () => objects.filter((_, i) => i !== active).sort((a, b) => Math.abs(objects.indexOf(a) - active) - Math.abs(objects.indexOf(b) - active)),
+    [active]
+  );
+  return <ObjectCloud anchor="stage" object={objects[active]} morph preload={preload} />;
+}
+
 export default function ParticleField() {
   const reduced = usePrefersReducedMotion();
-  if (reduced) return null;
+  const showcase = useShowcaseLayout();
+  if (reduced || showcase === null) return null;
 
   return (
     <Canvas
@@ -76,9 +90,11 @@ export default function ParticleField() {
       aria-hidden
     >
       <Invalidator />
-      {objects.map((o) => (
-        <ObjectCloud key={o.id} object={o} />
-      ))}
+      {showcase ? (
+        objects.map((o) => <ObjectCloud key={o.id} anchor={o.slug} object={o} />)
+      ) : (
+        <BrowseCloud />
+      )}
     </Canvas>
   );
 }

@@ -9,9 +9,10 @@
 
 export const DEFAULTS = {
   bpm: 12,
-  holdSeconds: 1,
-  countDesktop: 20000,
-  countMobile: 8000,
+  holdSeconds: 0.2,
+  dwell: 0,
+  countDesktop: 50000,
+  countMobile: 25000,
   sizeMin: 1,
   sizeMax: 1.5,
   opacityComposed: 1,
@@ -20,16 +21,17 @@ export const DEFAULTS = {
   edgeSpread: 0.25,
   innerSpread: 0.06,
   drift: 0.05,
+  photo: true,
   crossfade: 0.12,
-  blowRadius: 0.1,
-  blowStrength: 0.03,
+  blowRadius: 0.16,
+  blowStrength: 0.04,
   blowReturn: 0.5,
 };
 
 export type EffectDefaults = typeof DEFAULTS;
 
 /** Particelle generate per oggetto: il numero visibile si regola sotto questo tetto. */
-export const MAX_PARTICLES = 30000;
+export const MAX_PARTICLES = 80000;
 export const MAX_DPR = 2;
 
 export function isDesktopCount(): boolean {
@@ -50,6 +52,7 @@ export type ParticleParams = {
   edgeSpread: number;
   innerSpread: number;
   drift: number;
+  photo: boolean;
   crossfade: number;
   blowRadius: number;
   blowStrength: number;
@@ -68,6 +71,7 @@ export function defaultParticleParams(): ParticleParams {
     edgeSpread: d.edgeSpread,
     innerSpread: d.innerSpread,
     drift: d.drift,
+    photo: d.photo,
     crossfade: d.crossfade,
     blowRadius: d.blowRadius,
     blowStrength: d.blowStrength,

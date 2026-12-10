@@ -3,73 +3,213 @@
 import { useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import type { MuseumObject } from "@/data/objects";
+import { MAX_COVERAGE, type MuseumObject } from "@/data/objects";
 import { breath } from "@/lib/breath";
 import { cursor } from "@/lib/cursor";
-import { MAX_PARTICLES, particleParams } from "@/lib/particle-params";
-import { sampleImage } from "@/lib/sample-image";
+import { particleParams, subscribeParticleParams } from "@/lib/particle-params";
+import { particlesFor } from "@/lib/particle-budget";
 import { BlowField, FIELD_EXTENT } from "./blow-field";
+import {
+  MORPH_ARC,
+  MORPH_SECONDS,
+  MORPH_STAGGER,
+  type Shape,
+  type ShapeState,
+  convertState,
+  prepareShape,
+  slotRandom,
+  stateAt,
+} from "./shape";
 import { photoFragment, photoVertex, pointsFragment, pointsVertex } from "./shaders";
 
-type Props = { object: MuseumObject };
+type Props = {
+  /** Valore di data-particle-anchor del riquadro quadrato da seguire. */
+  anchor: string;
+  /** Oggetto da mostrare. Con `morph`, cambiarlo fa volare le particelle al nuovo oggetto. */
+  object: MuseumObject;
+  morph?: boolean;
+  /** Solo con `morph`: oggetti da preparare in anticipo, nell'ordine. */
+  preload?: MuseumObject[];
+};
 
-type Assets = {
+type View = {
+  shape: Shape;
   points: THREE.BufferGeometry;
   plane: THREE.BufferGeometry;
   photo: THREE.Texture;
 };
+
+const SIDE_STEP = 16; // px: il riquadro si rimisura a scatti, per non ricostruire a ogni pixel
+const PHOTO_RETURN = 0.35; // s: la foto torna dopo l'atterraggio
 
 /** Piano con la foto ritagliata sul soggetto: stesse dimensioni locali della nuvola. */
 function makePlane(width: number, height: number, b: MuseumObject["bounds"]) {
   const geo = new THREE.PlaneGeometry(width, height);
   const uv = geo.getAttribute("uv") as THREE.BufferAttribute;
   for (let i = 0; i < uv.count; i++) {
-    // uv del piano 0–1 → porzione della texture che contiene il soggetto
-    // (texture con flipY: v = 1 è il bordo alto dell'immagine)
+    // texture con flipY: v = 1 è il bordo alto dell'immagine
     uv.setXY(i, b.x + uv.getX(i) * b.w, 1 - b.y - (1 - uv.getY(i)) * b.h);
   }
   uv.needsUpdate = true;
   return geo;
 }
 
-export default function ObjectCloud({ object }: Props) {
+function makePoints(to: Shape, from: ShapeState) {
+  const g = new THREE.BufferGeometry();
+  const n = to.slots;
+  const fromShape = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    fromShape[i * 3] = from.edge[i];
+    fromShape[i * 3 + 1] = from.outward[i * 2];
+    fromShape[i * 3 + 2] = from.outward[i * 2 + 1];
+  }
+  g.setAttribute("position", new THREE.BufferAttribute(to.position, 3));
+  g.setAttribute("aColor", new THREE.BufferAttribute(to.color, 4));
+  g.setAttribute("aEdge", new THREE.BufferAttribute(to.edge, 1));
+  g.setAttribute("aOutward", new THREE.BufferAttribute(to.outward, 2));
+  g.setAttribute("aRandom", new THREE.BufferAttribute(slotRandom(n), 4));
+  g.setAttribute("aFrom", new THREE.BufferAttribute(from.position, 3));
+  g.setAttribute("aFromColor", new THREE.BufferAttribute(from.color, 4));
+  g.setAttribute("aFromShape", new THREE.BufferAttribute(fromShape, 3));
+  return g;
+}
+
+/** Lato del riquadro in pixel CSS (0 se nascosto), a scatti di SIDE_STEP. */
+function useAnchorSide(anchor: string) {
+  const [side, setSide] = useState(0);
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>(`[data-particle-anchor="${anchor}"]`);
+    if (!el) return;
+    let timer = 0;
+    const measure = () => {
+      const w = el.getBoundingClientRect().width;
+      setSide(w > 0 ? Math.max(SIDE_STEP, Math.round(w / SIDE_STEP) * SIDE_STEP) : 0);
+    };
+    measure();
+    const ro = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = window.setTimeout(measure, 200);
+    });
+    ro.observe(el);
+    return () => {
+      clearTimeout(timer);
+      ro.disconnect();
+    };
+  }, [anchor]);
+  return side;
+}
+
+/** Il numero del pannello; aspetta che il cursore si fermi prima di ricostruire. */
+function useParticleCount() {
+  const [count, setCount] = useState(() => particleParams.count);
+  useEffect(() => {
+    let timer = 0;
+    const unsub = subscribeParticleParams(() => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => setCount(particleParams.count), 200);
+    });
+    return () => {
+      clearTimeout(timer);
+      unsub();
+    };
+  }, []);
+  return count;
+}
+
+export default function ObjectCloud({ anchor, object, morph = false, preload }: Props) {
   const group = useRef<THREE.Group>(null);
   const pointsMat = useRef<THREE.ShaderMaterial>(null);
   const photoMat = useRef<THREE.ShaderMaterial>(null);
-  const anchor = useRef<HTMLElement | null>(null);
-  const [assets, setAssets] = useState<Assets | null>(null);
+  const anchorEl = useRef<HTMLElement | null>(null);
+  const [view, setView] = useState<View | null>(null);
+  const shown = useRef<View | null>(null); // la stessa scena, leggibile subito dai callback
   const [field] = useState(() => new BlowField());
 
-  // Campiona l'immagine una volta sola, al massimo delle particelle: il numero visibile
-  // si regola poi con drawRange, senza ricalcolare nulla.
-  useEffect(() => {
-    let cancelled = false;
-    let created: Assets | null = null;
-    sampleImage(object.immagine, object.bounds, MAX_PARTICLES).then((cloud) => {
-      if (cancelled) return;
-      const points = new THREE.BufferGeometry();
-      points.setAttribute("position", new THREE.BufferAttribute(cloud.position, 3));
-      points.setAttribute("aColor", new THREE.BufferAttribute(cloud.color, 4));
-      points.setAttribute("aEdge", new THREE.BufferAttribute(cloud.edge, 1));
-      points.setAttribute("aOutward", new THREE.BufferAttribute(cloud.outward, 2));
-      points.setAttribute("aRandom", new THREE.BufferAttribute(cloud.random, 4));
+  // Volo in corso: da dove e da quando (tempo del respiro: tenendo premuto si ferma
+  // anche il volo).
+  const flight = useRef({
+    from: null as ShapeState | null,
+    t0: 0,
+    flying: false,
+    landedAt: -Infinity,
+  });
 
+  const side = useAnchorSide(anchor);
+  const count = useParticleCount();
+  const n = side ? particlesFor(object.coverage, count, side) : 0;
+  // In "sfoglia" tutti gli oggetti condividono i posti dell'oggetto più grande
+  const slots = morph ? (side ? particlesFor(MAX_COVERAGE, count, side) : 0) : n;
+
+  useEffect(() => {
+    if (!n || !slots) return;
+    let cancelled = false;
+    prepareShape(object, n, slots).then((shape) => {
+      if (cancelled) return;
+      const prev = shown.current;
+      const fl = flight.current;
+      let from: ShapeState = shape;
+      const wasFlying = fl.flying;
+      fl.flying = false;
+      if (morph && prev && prev.shape.slots === slots && prev.shape.object !== object && fl.from) {
+        // Parte da dove si trovano adesso le particelle (anche a metà di un altro volo)
+        const now = breath.time;
+        const progress = wasFlying ? Math.min(1, (now - fl.t0) / MORPH_SECONDS) : 1;
+        const here = progress >= 1 ? prev.shape : stateAt(fl.from, prev.shape, slotRandom(slots), progress);
+        from = convertState(here, prev.shape.object.bounds, object.bounds);
+        fl.t0 = now;
+        fl.flying = true;
+      }
+      fl.from = from;
+
+      const photo = new THREE.Texture(shape.image);
       // Colori "grezzi" come per le particelle: nessuna conversione, così coincidono.
-      const photo = new THREE.Texture(cloud.image);
       photo.colorSpace = THREE.NoColorSpace;
       photo.anisotropy = 4;
       photo.needsUpdate = true;
-
-      created = { points, plane: makePlane(cloud.width, cloud.height, object.bounds), photo };
-      setAssets(created);
+      const next: View = {
+        shape,
+        points: makePoints(shape, from),
+        plane: makePlane(shape.width, shape.height, object.bounds),
+        photo,
+      };
+      shown.current = next;
+      setView(next);
     });
     return () => {
       cancelled = true;
-      created?.points.dispose();
-      created?.plane.dispose();
-      created?.photo.dispose();
     };
-  }, [object]);
+  }, [object, n, slots, morph]);
+
+  // La scena precedente si libera quando arriva la nuova
+  useEffect(
+    () => () => {
+      view?.points.dispose();
+      view?.plane.dispose();
+      view?.photo.dispose();
+    },
+    [view]
+  );
+
+  // Prepara in anticipo gli altri oggetti, uno alla volta, così il volo parte subito
+  const ready = view !== null;
+  useEffect(() => {
+    if (!morph || !preload?.length || !slots || !ready) return;
+    let cancelled = false;
+    let timer = 0;
+    let i = 0;
+    const next = () => {
+      if (cancelled || i >= preload.length) return;
+      const o = preload[i++];
+      prepareShape(o, particlesFor(o.coverage, count, side), slots).finally(() => {
+        if (!cancelled) timer = window.setTimeout(next, 60);
+      });
+    };
+    timer = window.setTimeout(next, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [morph, preload, slots, count, side, ready]);
 
   useEffect(() => () => field.dispose(), [field]);
 
@@ -77,6 +217,7 @@ export default function ObjectCloud({ object }: Props) {
   // (I due materiali NON condividono oggetti uniform: in sviluppo React/R3F possono
   // rimontarli e la foto resterebbe agganciata a una copia mai aggiornata.)
   const [pointsUniforms] = useState(() => ({
+    uPhoto: { value: 0 },
     uBreath: { value: 1 },
     uCrossfade: { value: particleParams.crossfade },
     uField: { value: null as THREE.Texture | null },
@@ -92,46 +233,56 @@ export default function ObjectCloud({ object }: Props) {
     uOpacityDispersed: { value: 1 },
     uFarFade: { value: 0 },
     uBlowStrength: { value: 0 },
+    uMorph: { value: 1 },
+    uMorphStagger: { value: MORPH_STAGGER },
+    uMorphArc: { value: MORPH_ARC },
+    uPhotoHide: { value: 0 },
   }));
   const [photoUniforms] = useState(() => ({
+    uPhoto: { value: 0 },
     uBreath: { value: 1 },
     uCrossfade: { value: particleParams.crossfade },
     uField: { value: null as THREE.Texture | null },
     uFieldExtent: { value: FIELD_EXTENT },
     uMap: { value: null as THREE.Texture | null },
+    uPhotoHide: { value: 0 },
   }));
 
   useFrame(({ size, gl, invalidate }, delta) => {
     const g = group.current;
     const pm = pointsMat.current;
     const fm = photoMat.current;
-    if (!g || !pm || !fm || !assets) return;
+    if (!g || !pm || !fm || !view) return;
 
-    anchor.current ??= document.querySelector<HTMLElement>(`[data-particle-anchor="${object.slug}"]`);
-    const el = anchor.current;
+    anchorEl.current ??= document.querySelector<HTMLElement>(`[data-particle-anchor="${anchor}"]`);
+    const el = anchorEl.current;
     if (!el) return;
 
     const p = particleParams;
+    const fl = flight.current;
 
-    // La tela è fissa: l'oggetto segue il suo riquadro nella pagina.
+    // La tela è fissa: l'oggetto segue il suo riquadro (il quadrato 1600×1600).
     const rect = el.getBoundingClientRect();
-    const side = Math.max(rect.width, rect.height);
-    const margin = side * (0.5 + p.edgeSpread + p.drift + p.blowStrength);
-    const onScreen = rect.bottom > -margin && rect.top < size.height + margin;
+    const S = rect.width;
+    const b = view.shape.object.bounds;
+    const sideLocal = Math.max(b.w, b.h) * S; // lato maggiore del soggetto, in px
+    const margin = sideLocal * (0.5 + p.edgeSpread + p.drift + p.blowStrength + MORPH_ARC);
+    const cx = rect.left + (b.x + b.w / 2) * S;
+    const cy = rect.top + (b.y + b.h / 2) * S;
+    // Si anima solo ciò che è sullo schermo (o appena fuori)
+    const onScreen = S > 0 && cy + margin > 0 && cy - margin < size.height;
     g.visible = onScreen;
     if (!onScreen) return;
 
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
     g.position.set(cx - size.width / 2, size.height / 2 - cy, 0);
-    g.scale.set(side, side, 1);
+    g.scale.set(sideLocal, sideLocal, 1);
 
     // Soffio: si ferma insieme a tutto il resto quando l'utente tiene premuto.
     if (!breath.paused) {
       let local: { x: number; y: number } | null = null;
       if (cursor.active) {
-        const lx = (cursor.x - cx) / side;
-        const ly = (cy - cursor.y) / side;
+        const lx = (cursor.x - cx) / sideLocal;
+        const ly = (cy - cursor.y) / sideLocal;
         const reach = FIELD_EXTENT / 2 + p.blowRadius;
         if (Math.abs(lx) < reach && Math.abs(ly) < reach) local = { x: lx, y: ly };
       }
@@ -139,19 +290,37 @@ export default function ObjectCloud({ object }: Props) {
       if (field.active) invalidate();
     }
 
+    // Volo, poi ritorno della foto
+    const now = breath.time;
+    let progress = 1;
+    if (fl.flying) {
+      progress = Math.max(0, (now - fl.t0) / MORPH_SECONDS);
+      if (progress >= 1) {
+        progress = 1;
+        fl.flying = false;
+        fl.landedAt = now;
+      }
+    }
+    const photoHide = fl.flying ? 1 : Math.min(1, Math.max(0, 1 - (now - fl.landedAt) / PHOTO_RETURN));
+
     const value = breath.value;
+    const photoOn = p.photo ? 1 : 0;
+    fm.visible = p.photo; // senza foto il piano non viene nemmeno disegnato
 
     const f = fm.uniforms;
+    f.uPhoto.value = photoOn;
     f.uBreath.value = value;
     f.uCrossfade.value = p.crossfade;
     f.uField.value = field.texture;
-    f.uMap.value = assets.photo;
+    f.uMap.value = view.photo;
+    f.uPhotoHide.value = photoHide;
 
     const u = pm.uniforms;
+    u.uPhoto.value = photoOn;
     u.uBreath.value = value;
     u.uCrossfade.value = p.crossfade;
     u.uField.value = field.texture;
-    u.uTime.value = breath.time;
+    u.uTime.value = now;
     u.uEdgeSpread.value = p.edgeSpread;
     u.uInnerSpread.value = p.innerSpread;
     u.uDrift.value = p.drift;
@@ -162,14 +331,14 @@ export default function ObjectCloud({ object }: Props) {
     u.uOpacityDispersed.value = p.opacityDispersed;
     u.uFarFade.value = p.farFade;
     u.uBlowStrength.value = p.blowStrength;
-    assets.points.setDrawRange(0, Math.min(p.count, MAX_PARTICLES));
-
+    u.uMorph.value = progress;
+    u.uPhotoHide.value = photoHide;
   });
 
-  if (!assets) return null;
+  if (!view) return null;
   return (
     <group ref={group}>
-      <points geometry={assets.points} frustumCulled={false} renderOrder={0}>
+      <points geometry={view.points} frustumCulled={false} renderOrder={0}>
         <shaderMaterial
           ref={pointsMat}
           vertexShader={pointsVertex}
@@ -181,7 +350,7 @@ export default function ObjectCloud({ object }: Props) {
         />
       </points>
       {/* La foto sta sopra: mentre svanisce scopre le particelle già al loro posto */}
-      <mesh geometry={assets.plane} frustumCulled={false} renderOrder={1}>
+      <mesh geometry={view.plane} frustumCulled={false} renderOrder={1}>
         <shaderMaterial
           ref={photoMat}
           vertexShader={photoVertex}

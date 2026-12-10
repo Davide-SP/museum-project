@@ -6,6 +6,8 @@
  *     inspirazione (40% del tempo di respiro) → pausa a polmoni pieni → espirazione (60%).
  *   La pausa è compresa nel ciclo, così i respiri al minuto restano quelli impostati.
  * - Inspirazione ed espirazione seguono una curva sinusoidale (velocità nulla agli estremi).
+ * - "Indugio": vicino ai polmoni pieni la curva rallenta ancora di più, così l'oggetto
+ *   resta nitido a lungo anche senza una pausa vera. 0 = sinusoide pura.
  * - Il tempo avanza a passi, così pausa e ripresa ripartono dallo stesso punto senza scatti.
  * - Si ferma da solo quando la scheda non è visibile.
  */
@@ -24,6 +26,8 @@ class BreathClock {
   bpm: number = DEFAULTS.bpm;
   /** Secondi di pausa a polmoni pieni. */
   holdSeconds: number = DEFAULTS.holdSeconds;
+  /** Quanto il respiro indugia vicino ai polmoni pieni (0 = sinusoide pura). */
+  dwell: number = DEFAULTS.dwell;
   /** Quota del tempo di respiro (pausa esclusa) dedicata all'inspirazione. */
   inhaleRatio = 0.4;
 
@@ -58,9 +62,12 @@ class BreathClock {
   get value(): number {
     const { period, hold, inhale, exhale } = this.timing();
     const t = this.phase * period;
-    if (t < inhale) return 0.5 - 0.5 * Math.cos(Math.PI * (t / inhale));
-    if (t < inhale + hold) return 1;
-    return 0.5 + 0.5 * Math.cos(Math.PI * ((t - inhale - hold) / exhale));
+    let v: number;
+    if (t < inhale) v = 0.5 - 0.5 * Math.cos(Math.PI * (t / inhale));
+    else if (t < inhale + hold) v = 1;
+    else v = 0.5 + 0.5 * Math.cos(Math.PI * ((t - inhale - hold) / exhale));
+    // Indugio: 1 - (1 - v)^k appiattisce la cima (più tempo vicino a 1) senza fermarla.
+    return 1 - Math.pow(1 - v, 1 + Math.max(this.dwell, 0));
   }
 
   /** Secondi di respiro trascorsi: per i movimenti secondari che devono fermarsi con la pausa. */

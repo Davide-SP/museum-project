@@ -1,0 +1,114 @@
+/*
+ * Vetrina — solo desktop e tablet orizzontale.
+ * La media query deve coincidere con SHOWCASE_QUERY in src/lib/layout.ts.
+ *
+ * Una schermata esatta (100svh), margini uguali su tutti i lati. Dentro l'area:
+ *  - griglia di 12 colonne per la misura del riquadro (--cols colonne);
+ *  - il riquadro si rimpicciolisce se la finestra è bassa (--fit-y) o se un oggetto
+ *    è vicino al bordo (--fit-x), così la composizione scala invece di sovrapporsi.
+ */
+
+.showcase {
+  display: none;
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+  .showcase {
+    display: block;
+    position: relative;
+    z-index: 1;
+    height: 100svh;
+    padding: var(--space-l);
+    overflow: hidden;
+    -webkit-touch-callout: none;
+  }
+}
+
+.area {
+  position: relative;
+  height: 100%;
+  container-type: size;
+  --gutter: var(--space-m);
+  --col: calc((100cqw - 11 * var(--gutter)) / 12);
+  --S: min(
+    calc(var(--col) * var(--cols) + (var(--cols) - 1) * var(--gutter)),
+    calc(var(--fit-x) * 100cqw),
+    calc(var(--fit-y) * 100cqh)
+  );
+  --label-gap: calc(var(--S) * 0.06);
+}
+
+/* Il figure È il riquadro: tutto ciò che contiene si misura in frazioni del quadrato */
+.item {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  width: var(--S);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+
+.square {
+  position: absolute;
+  inset: 0;
+}
+
+/* Immagine ferma: solo con "riduci movimento" */
+.still {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .still {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .square,
+  .label {
+    cursor: pointer;
+  }
+}
+
+/* Etichetta accanto all'oggetto visibile, allineata al suo bordo alto */
+.label {
+  position: absolute;
+  top: calc(var(--by) * 100%);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--S) * 0.02);
+  white-space: nowrap;
+}
+
+.item[data-side="right"] .label {
+  left: calc((var(--bx) + var(--bw)) * 100% + var(--label-gap));
+  align-items: flex-start;
+}
+
+.item[data-side="left"] .label {
+  right: calc((1 - var(--bx)) * 100% + var(--label-gap));
+  align-items: flex-end;
+  text-align: right;
+}
+
+/* Il font giusto per i numeri verrà collegato più avanti */
+.number {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: max(0.625rem, calc(var(--S) * 0.05));
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.verb {
+  font-family: var(--font-display), serif;
+  font-weight: 200;
+  /* segue il riquadro: se la composizione si rimpicciolisce, anche il testo */
+  font-size: clamp(0.875rem, calc(var(--S) * 0.11), 2.5rem);
+  line-height: 1;
+  text-transform: lowercase;
+  letter-spacing: -0.01em;
+}

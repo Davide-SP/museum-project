@@ -17,7 +17,6 @@ import {
 
 type Values = {
   bpm: number;
-  holdSeconds: number;
   count: number;
   size: [number, number];
   opacityComposed: number;
@@ -26,6 +25,7 @@ type Values = {
   edgeSpread: number;
   innerSpread: number;
   drift: number;
+  photo: boolean;
   crossfade: number;
   blowRadius: number;
   blowStrength: number;
@@ -36,7 +36,6 @@ function defaultValues(): Values {
   const d = DEFAULTS;
   return {
     bpm: d.bpm,
-    holdSeconds: d.holdSeconds,
     count: defaultCount(),
     size: [d.sizeMin, d.sizeMax],
     opacityComposed: d.opacityComposed,
@@ -45,6 +44,7 @@ function defaultValues(): Values {
     edgeSpread: d.edgeSpread,
     innerSpread: d.innerSpread,
     drift: d.drift,
+    photo: d.photo,
     crossfade: d.crossfade,
     blowRadius: d.blowRadius,
     blowStrength: d.blowStrength,
@@ -61,7 +61,6 @@ function toDefaultsSnippet(): string {
   const out: EffectDefaults = {
     ...DEFAULTS,
     bpm: breath.bpm,
-    holdSeconds: breath.holdSeconds,
     sizeMin: p.sizeMin,
     sizeMax: p.sizeMax,
     opacityComposed: p.opacityComposed,
@@ -70,6 +69,7 @@ function toDefaultsSnippet(): string {
     edgeSpread: p.edgeSpread,
     innerSpread: p.innerSpread,
     drift: p.drift,
+    photo: p.photo,
     crossfade: p.crossfade,
     blowRadius: p.blowRadius,
     blowStrength: p.blowStrength,
@@ -80,7 +80,7 @@ function toDefaultsSnippet(): string {
   else out.countMobile = p.count;
 
   const round = (n: number) => Math.round(n * 1000) / 1000;
-  const lines = Object.entries(out).map(([k, n]) => `  ${k}: ${round(n)},`);
+  const lines = Object.entries(out).map(([k, n]) => `  ${k}: ${typeof n === "number" ? round(n) : n},`);
   return `// Valori dell'effetto particelle (src/lib/particle-params.ts)\nexport const DEFAULTS = {\n${lines.join("\n")}\n};\n`;
 }
 
@@ -106,10 +106,9 @@ export default function DevPanel() {
   const [v, set] = useControls(() => ({
     Respiro: folder({
       bpm: { label: "respiri / minuto", value: init.bpm, min: 4, max: 30, step: 1 },
-      holdSeconds: { label: "pausa piena (s)", value: init.holdSeconds, min: 0, max: 3, step: 0.05 },
     }),
     Particelle: folder({
-      count: { label: "particelle / oggetto", value: init.count, min: 1000, max: MAX_PARTICLES, step: 500 },
+      count: { label: "particelle (oggetto più grande)", value: init.count, min: 1000, max: MAX_PARTICLES, step: 500 },
       size: { label: "dimensione min–max (px)", value: init.size, min: 0.5, max: 4, step: 0.05 },
       opacityComposed: { label: "opacità composto", value: init.opacityComposed, min: 0, max: 1, step: 0.01 },
       opacityDispersed: { label: "opacità disperso", value: init.opacityDispersed, min: 0, max: 1, step: 0.01 },
@@ -119,6 +118,7 @@ export default function DevPanel() {
       edgeSpread: { label: "bordi", value: init.edgeSpread, min: 0, max: 1, step: 0.005 },
       innerSpread: { label: "interna", value: init.innerSpread, min: 0, max: 0.3, step: 0.005 },
       drift: { label: "deriva in alto", value: init.drift, min: 0, max: 0.3, step: 0.005 },
+      photo: { label: "foto nitida al pieno", value: init.photo },
       crossfade: { label: "dissolvenza foto", value: init.crossfade, min: 0.01, max: 0.5, step: 0.01 },
     }),
     Soffio: folder({
@@ -136,7 +136,6 @@ export default function DevPanel() {
 
   useEffect(() => {
     breath.bpm = v.bpm;
-    breath.holdSeconds = v.holdSeconds;
     setParticleParams({
       count: v.count,
       sizeMin: v.size[0],
@@ -147,6 +146,7 @@ export default function DevPanel() {
       edgeSpread: v.edgeSpread,
       innerSpread: v.innerSpread,
       drift: v.drift,
+      photo: v.photo,
       crossfade: v.crossfade,
       blowRadius: v.blowRadius,
       blowStrength: v.blowStrength,

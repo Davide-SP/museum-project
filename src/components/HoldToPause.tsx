@@ -38,9 +38,10 @@ export default function HoldToPause() {
       breath.resume("hold");
     };
 
-    // Il pannello di prova non deve mettere in pausa nulla
+    // Il pannello di prova e le zone segnate data-no-hold (la lista dei verbi su mobile)
+    // non mettono in pausa nulla
     const ignored = (e: Event) =>
-      e.target instanceof Element && e.target.closest("[class*='leva-']") !== null;
+      e.target instanceof Element && e.target.closest("[class*='leva-'], [data-no-hold]") !== null;
 
     const onDown = (e: PointerEvent) => {
       if (!e.isPrimary || ignored(e)) return;

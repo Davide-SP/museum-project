@@ -1,0 +1,155 @@
+/*
+ * Sfoglia — telefono e tablet verticale (tutto ciò che non è vetrina).
+ * La media query deve coincidere con SHOWCASE_QUERY in src/lib/layout.ts.
+ *
+ * Una schermata fissa: in alto (55%) il riquadro dell'oggetto, in basso la lista dei
+ * verbi, che si scorre da sola (scroll snap). Il riquadro è il quadrato 1600×1600,
+ * dimensionato in modo che anche l'oggetto più grande stia nei margini.
+ */
+
+.browse {
+  --margin: var(--space-m);
+  --stage-h: 55svh;
+  --counter-h: calc(var(--margin) + 1.5rem);
+  --item-h: 3.25rem;
+  position: relative;
+  z-index: 1;
+  height: 100svh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: var(--stage-h) 1fr;
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+  .browse {
+    display: none;
+  }
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: var(--counter-h) var(--margin) 0;
+  -webkit-touch-callout: none;
+}
+
+.square {
+  position: relative;
+  width: min(
+    calc((100vw - 2 * var(--margin)) / var(--max-bw)),
+    calc((var(--stage-h) - var(--counter-h)) / var(--max-bh)),
+    calc(var(--stage-h) - var(--counter-h))
+  );
+  aspect-ratio: 1;
+}
+
+/* Immagini ferme: solo con "riduci movimento", e cambiano con una dissolvenza */
+.still {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .still {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  .still[data-active="true"] {
+    opacity: 1;
+  }
+}
+
+.counter {
+  position: absolute;
+  top: var(--margin);
+  right: var(--margin);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.75rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+/* La lista: il verbo attivo si aggancia in cima; gli altri restano visibili sotto */
+.list {
+  min-height: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  /* l'ultimo verbo deve poter arrivare in cima */
+  padding-bottom: calc(100svh - var(--stage-h) - var(--item-h));
+}
+
+.list::-webkit-scrollbar {
+  display: none;
+}
+
+.entry {
+  height: var(--item-h);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.button {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding-inline: var(--margin);
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  opacity: 0.35;
+  transition: opacity 0.3s ease;
+}
+
+.button:focus-visible {
+  outline: var(--hairline) solid var(--text);
+  outline-offset: -0.25rem;
+}
+
+.entry[data-active="true"] .button {
+  opacity: 1;
+}
+
+.number {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.75rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+/* Dimensione fissa nella riga (niente salti nello scorrimento): il verbo attivo cresce in scala */
+.verb {
+  font-family: var(--font-display), serif;
+  font-weight: 200;
+  font-size: var(--fs-verb);
+  line-height: 1;
+  text-transform: lowercase;
+  letter-spacing: -0.01em;
+  transform: scale(0.55);
+  transform-origin: left center;
+  transition: transform 0.3s ease;
+}
+
+.entry[data-active="true"] .verb {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .verb {
+    transition: none;
+  }
+}
