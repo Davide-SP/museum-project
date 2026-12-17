@@ -10,6 +10,10 @@ import styles from "./HoldToPause.module.css";
 const TOUCH_SLOP = 8; // px: oltre questo spostamento del dito è uno scroll
 const RELEASE_MS = 320; // il cerchio si stringe e sfuma
 const ZONE_PAD = 24; // px: margine dell'area attorno a oggetto + etichetta
+// px: con il dito cerchio e secondi stanno sopra il polpastrello, non sotto (come la
+// lente del telefono); mai più in alto di EDGE dal bordo dello schermo
+const TOUCH_LIFT = 80;
+const EDGE = 40;
 
 // Dove la parola "trattieni" non compare: oggetti (lì c'è il soffio), etichette,
 // link, pulsanti, testi e il pannello di prova
@@ -94,6 +98,7 @@ export default function HoldToPause() {
     let ringX = 0;
     let ringY = 0;
     let ringShown = false;
+    let lift = 0; // 0 col mouse, TOUCH_LIFT con il dito
     let heldSince = 0;
     let cycleAtStart = 0;
     let lastSecond = -1;
@@ -126,8 +131,12 @@ export default function HoldToPause() {
     const drawRing = (now: number) => {
       const d = diameter(now);
       circle.style.width = circle.style.height = `${d}px`;
-      ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
-      count.style.transform = `translate(${d / 2 + 8}px, -50%)`;
+      const y = lift ? Math.max(ringY - lift, EDGE) : ringY;
+      ring.style.transform = `translate3d(${ringX}px, ${y}px, 0)`;
+      // i secondi a destra del cerchio; a sinistra se a destra uscirebbero dallo schermo
+      const gap = d / 2 + 8;
+      const right = ringX + gap + count.offsetWidth <= window.innerWidth - 8;
+      count.style.transform = right ? `translate(${gap}px, -50%)` : `translate(calc(-100% - ${gap}px), -50%)`;
       const s = Math.floor((now - heldSince) / 1000);
       if (s !== lastSecond) {
         lastSecond = s;
@@ -230,6 +239,7 @@ export default function HoldToPause() {
       if (!e.isPrimary || ignored(e) || root.dataset.intro !== undefined) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       pointerId = e.pointerId;
+      lift = e.pointerType === "mouse" ? 0 : TOUCH_LIFT;
       startX = e.clientX;
       startY = e.clientY;
       clearTimeout(timer);
