@@ -63,7 +63,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Animazione d'ingresso: decisa prima del primo disegno (vedi src/lib/intro.ts) */}
         <script dangerouslySetInnerHTML={{ __html: INTRO_HEAD_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      {/* estensioni del browser (es. ColorZilla: cz-shortcut-listen) aggiungono attributi al body */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

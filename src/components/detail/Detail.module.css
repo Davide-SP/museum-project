@@ -90,7 +90,8 @@
 /* Il riquadro quadrato 1600×1600: qui arrivano le particelle */
 .frame {
   position: relative;
-  width: min(100%, 34svh);
+  /* telefono: un po' più piccolo, per lasciare più righe alla descrizione */
+  width: min(100%, 29svh);
   aspect-ratio: 1;
   /* Su telefono l'oggetto più grande, nello stesso spazio (come in sfoglia) */
   scale: var(--object-scale-mobile);
@@ -127,7 +128,7 @@
   font-family: var(--font-display), serif;
   font-weight: 200;
   /* telefono: più piccolo; desktop: segue larghezza e altezza della finestra */
-  font-size: 2.75rem;
+  font-size: 2.375rem;
   line-height: 0.95;
   letter-spacing: -0.02em;
   text-transform: lowercase;

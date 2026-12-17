@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { breath } from "@/lib/breath";
-import { HOLD_DELAY } from "@/lib/hold";
+import { holdDelay } from "@/lib/hold";
 import { prefersReducedMotion } from "@/lib/motion";
 import { particleParams } from "@/lib/particle-params";
 import styles from "./HoldToPause.module.css";
@@ -52,7 +52,7 @@ function holdZones(): Box[] {
 const touches = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 /**
- * Tenere premuto (più di 250 ms, con il mouse o con il dito fermo) ferma il respiro
+ * Tenere premuto (più di 250 ms col mouse, 450 ms con il dito fermo) ferma il respiro
  * nello stato esatto in cui si trova; rilasciando riparte da lì.
  *
  * Con il mouse, nelle aree vuote della gallery, sotto il cursore compare la parola
@@ -233,7 +233,7 @@ export default function HoldToPause() {
       startX = e.clientX;
       startY = e.clientY;
       clearTimeout(timer);
-      timer = window.setTimeout(begin, HOLD_DELAY);
+      timer = window.setTimeout(begin, holdDelay(e.pointerType));
     };
 
     const onMove = (e: PointerEvent) => {

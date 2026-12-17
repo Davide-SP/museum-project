@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useEffect, useRef } from "react";
+import { type CSSProperties, type PointerEvent as ReactPointerEvent, useEffect, useRef } from "react";
 import Image from "next/image";
 import { objects } from "@/data/objects";
 import { setActiveObject, useActiveObject } from "@/lib/active-object";
@@ -47,6 +47,37 @@ export default function Browse() {
     };
   }, []);
 
+  // Un tocco su un verbo: se è già quello attivo apre la sua scheda (come un tocco
+  // sull'oggetto: stesso link, stesso volo delle particelle); altrimenti lo porta in cima
+  const stage = useRef<HTMLAnchorElement>(null);
+  const tap = (i: number) => {
+    if (i === active) stage.current?.click();
+    else goTo(i);
+  };
+
+  // Scorrere col dito sull'oggetto cambia oggetto: verso sinistra o verso l'alto il
+  // successivo, verso destra o verso il basso il precedente. Uno scorrimento non apre.
+  const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  const SWIPE = 40; // px
+  const onSwipeStart = (e: ReactPointerEvent) => {
+    if (!e.isPrimary || e.pointerType === "mouse") return;
+    swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    swiped.current = false;
+  };
+  const onSwipeEnd = (e: ReactPointerEvent) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE) return;
+    swiped.current = true;
+    const forward = Math.abs(dx) > Math.abs(dy) ? dx < 0 : dy < 0;
+    const next = Math.max(0, Math.min(objects.length - 1, active + (forward ? 1 : -1)));
+    if (next !== active) goTo(next);
+  };
+
   const goTo = (i: number) => {
     const el = list.current;
     const item = el?.children[i];
@@ -67,9 +98,18 @@ export default function Browse() {
         {pad(active + 1)} / {pad(objects.length)}
       </p>
       <div className={styles.stage}>
-        {/* Un tocco sull'oggetto apre la sua pagina di dettaglio */}
+        {/* Un tocco sull'oggetto apre la sua pagina di dettaglio; scorrendo cambia oggetto */}
         <DetailLink
+          ref={stage}
           slug={objects[active].slug}
+          onPointerDown={onSwipeStart}
+          onPointerUp={onSwipeEnd}
+          onPointerCancel={() => (swipe.current = null)}
+          onClickCapture={(e) => {
+            if (!swiped.current) return;
+            swiped.current = false;
+            e.preventDefault();
+          }}
           className={styles.square}
           data-particle-anchor="stage"
           data-intro-hide
@@ -93,11 +133,20 @@ export default function Browse() {
       <ol className={styles.list} ref={list} data-no-hold data-browse-list>
         {objects.map((o, i) => (
           <li key={o.id} className={styles.entry} data-active={i === active}>
-            <button type="button" className={styles.button} onClick={() => goTo(i)}>
+            <button
+              type="button"
+              className={styles.button}
+              onClick={() => tap(i)}
+              aria-label={i === active ? `${o.verbo}: apri la scheda` : undefined}
+            >
               <span className={styles.number} data-intro-hide>
                 ({o.id})
               </span>
               <span className={styles.verb} data-verb={o.slug}>{o.verbo}</span>
+              {/* sul verbo attivo: si capisce che un altro tocco apre la scheda */}
+              <span className={styles.open} aria-hidden>
+                apri →
+              </span>
             </button>
           </li>
         ))}

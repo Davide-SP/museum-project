@@ -56,6 +56,8 @@
     calc(100cqh / (var(--max-bh) + 2 * var(--dispersion)))
   );
   aspect-ratio: 1;
+  /* gli scorrimenti col dito li gestiamo noi (cambiano oggetto) */
+  touch-action: none;
   /* Su telefono l'oggetto sembrava piccolo: lo si ingrandisce senza toccare
      l'impaginazione (particelle e immagini seguono il riquadro ingrandito) */
   scale: var(--object-scale-mobile);
@@ -101,8 +103,10 @@
   overscroll-behavior: contain;
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
-  /* l'ultimo verbo deve poter arrivare in cima */
-  padding-bottom: calc(var(--list-h) - var(--item-h));
+  /* finisce sopra il suggerimento "tieni premuto": niente verbi tagliati sotto di lui */
+  margin-bottom: calc(var(--hint-h) + var(--margin));
+  /* l'ultimo verbo deve poter arrivare in cima (la lista mostra tre verbi) */
+  padding-bottom: calc(var(--item-h) * 2);
 }
 
 .list::-webkit-scrollbar {
@@ -164,9 +168,30 @@
   transform: none;
 }
 
+/* "apri →" in fondo alla riga, solo sul verbo attivo */
+.open {
+  margin-left: auto;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--text-secondary);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.entry[data-active="true"] .open {
+  opacity: 1;
+}
+
+/* durante l'ingresso no: compare a gallery composta */
+:global(html[data-intro]) .entry .open {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .button,
-  .verb {
+  .verb,
+  .open {
     transition: none;
   }
 }
