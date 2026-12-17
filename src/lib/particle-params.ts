@@ -33,9 +33,8 @@ export const DEFAULTS = {
   grainColor: "#000000", // colore dei granelli quando grainTint è attivo
   glassOpacity: 0.75, // vetro appannato del dettaglio: opacità del colore di fondo
   glassBlur: 28, // px di sfocatura del vetro
-  glassSeconds: 1, // la condensa compare e si dissolve in questo tempo
-  flightSeconds: 1, // volo delle particelle (apertura, chiusura, cambio oggetto)
-  verbSeconds: 0.7, // scivolamento del verbo dall'etichetta al titolo
+  glassSeconds: 1.2, // la condensa compare e si dissolve in questo tempo
+  flightSeconds: 1.3, // volo delle particelle e del titolo (apertura, chiusura, cambio oggetto)
   holdWordOffset: 28, // px: distanza della parola "trattieni" sotto il cursore
   holdWordLag: 0.12, // s: ritardo con cui la parola segue il cursore
   holdCircleMin: 24, // px: diametro del cerchio a fine espirazione
@@ -80,7 +79,6 @@ export type ParticleParams = {
   glassBlur: number;
   glassSeconds: number;
   flightSeconds: number;
-  verbSeconds: number;
   holdWordOffset: number;
   holdWordLag: number;
   holdCircleMin: number;
@@ -113,7 +111,6 @@ export function defaultParticleParams(): ParticleParams {
     glassBlur: d.glassBlur,
     glassSeconds: d.glassSeconds,
     flightSeconds: d.flightSeconds,
-    verbSeconds: d.verbSeconds,
     holdWordOffset: d.holdWordOffset,
     holdWordLag: d.holdWordLag,
     holdCircleMin: d.holdCircleMin,

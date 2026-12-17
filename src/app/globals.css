@@ -32,6 +32,10 @@
   /* Altezza della riga "tieni premuto per trattenere" in basso a destra */
   --hint-h: 1rem;
 
+  /* Su desktop il logo è alto quanto il primo paragrafo del concept accanto: dalla cima
+     delle maiuscole alla base della terza riga (2 righe da 1.5 × 0.9375rem + la prima) */
+  --logo-ink-desktop: 3.84rem;
+
   /* Linee sottili */
   --hairline: 1px;
 }

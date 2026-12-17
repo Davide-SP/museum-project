@@ -3,9 +3,8 @@
  * va da x 1 a 350 e da y 28.84 (cima del ³) a 187.2 (base). Lo spostiamo in modo che la
  * cima e il lato sinistro del disegno cadano esattamente sul margine.
  *
- * --logo-w = larghezza del riquadro: su desktop circa 200px di disegno visibile (a 900px
- * d'altezza). La parte visibile è alta 158.36/353 della larghezza: Showcase e Browse
- * usano la stessa misura per la testata.
+ * --logo-w = larghezza del riquadro. La parte visibile è alta 158.36/353 della larghezza:
+ * su desktop è alta quanto il primo paragrafo del concept (--logo-ink-desktop).
  */
 .logo {
   --logo-w: 4.5rem;
@@ -49,7 +48,7 @@
 
 @media (min-width: 768px) and (orientation: landscape) {
   .logo {
-    --logo-w: calc(clamp(4.5rem, 13svh, 7rem) * 1.8);
+    --logo-w: calc(var(--logo-ink-desktop) * 353 / 158.36);
     --logo-margin: 2rem;
   }
 }

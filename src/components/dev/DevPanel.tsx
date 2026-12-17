@@ -39,7 +39,6 @@ type Values = {
   glassBlur: number;
   glassSeconds: number;
   flightSeconds: number;
-  verbSeconds: number;
   holdWordOffset: number;
   holdWordLag: number;
   holdCircle: [number, number];
@@ -71,7 +70,6 @@ function defaultValues(): Values {
     glassBlur: d.glassBlur,
     glassSeconds: d.glassSeconds,
     flightSeconds: d.flightSeconds,
-    verbSeconds: d.verbSeconds,
     holdWordOffset: d.holdWordOffset,
     holdWordLag: d.holdWordLag,
     holdCircle: [d.holdCircleMin, d.holdCircleMax],
@@ -109,7 +107,6 @@ function toDefaultsSnippet(): string {
     glassBlur: p.glassBlur,
     glassSeconds: p.glassSeconds,
     flightSeconds: p.flightSeconds,
-    verbSeconds: p.verbSeconds,
     holdWordOffset: p.holdWordOffset,
     holdWordLag: p.holdWordLag,
     holdCircleMin: p.holdCircleMin,
@@ -181,8 +178,7 @@ export default function DevPanel() {
       glassOpacity: { label: "vetro: opacità", value: init.glassOpacity, min: 0, max: 1, step: 0.01 },
       glassBlur: { label: "vetro: sfocatura (px)", value: init.glassBlur, min: 0, max: 80, step: 1 },
       glassSeconds: { label: "condensa (s)", value: init.glassSeconds, min: 0.1, max: 3, step: 0.05 },
-      flightSeconds: { label: "volo particelle (s)", value: init.flightSeconds, min: 0.2, max: 3, step: 0.05 },
-      verbSeconds: { label: "scivolamento verbo (s)", value: init.verbSeconds, min: 0.1, max: 2, step: 0.05 },
+      flightSeconds: { label: "volo particelle e titolo (s)", value: init.flightSeconds, min: 0.2, max: 3, step: 0.05 },
     }),
     Trattieni: folder({
       holdWordOffset: { label: "parola: distanza (px)", value: init.holdWordOffset, min: 0, max: 80, step: 1 },
@@ -223,7 +219,6 @@ export default function DevPanel() {
       glassBlur: v.glassBlur,
       glassSeconds: v.glassSeconds,
       flightSeconds: v.flightSeconds,
-      verbSeconds: v.verbSeconds,
       holdWordOffset: v.holdWordOffset,
       holdWordLag: v.holdWordLag,
       holdCircleMin: v.holdCircle[0],

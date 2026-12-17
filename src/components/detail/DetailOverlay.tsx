@@ -4,10 +4,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import DetailCloud from "@/components/particles/DetailCloud";
+import DetailCloud, { preloadDetailShapes } from "@/components/particles/DetailCloud";
 import { type MuseumObject, objects } from "@/data/objects";
 import { setActiveObject } from "@/lib/active-object";
 import { breath } from "@/lib/breath";
+import { FLIGHT_EASE_CSS } from "@/lib/easing";
 import { setCursorSuspended } from "@/lib/cursor";
 import {
   ensureGalleryEntry,
@@ -48,11 +49,14 @@ type State = {
 
 const PULL_CLOSE = 110; // px di trascinamento oltre i quali si chiude
 const PULL_RESIST = 0.6; // il contenuto segue il dito un po' più lentamente
-const TEXT_SWAP = 220; // ms: dissolvenza dei testi quando si cambia oggetto
-const REVEAL = 500; // ms: comparsa di numero, nome, luogo e descrizione
-const REVEAL_PAUSE = 150; // ms tra la fine dello scivolamento del verbo e i testi
+const SWAP_OUT = 300; // ms: cambiando oggetto, i testi se ne vanno in questo tempo
+const REVEAL = 700; // ms: comparsa di numero, nome, luogo e navigazione
+const REVEAL_STORY = 1800; // ms: la descrizione che sale da sotto
+const STORY_EASE = "cubic-bezier(0.4, 0, 0.2, 1)"; // parte dolce, arriva lentissima
+const STORY_OUT = 260; // ms: in chiusura la descrizione sparisce per prima
+const TEXT_OUT = 400; // ms: in chiusura numero, nome, luogo e navigazione
+const LAUNCH_FALLBACK = 3000; // ms: se le particelle non partono, i testi partono lo stesso
 const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)"; // rallenta alla fine
-const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)";
 
 /** L'etichetta del verbo nella gallery, se è sullo schermo. */
 function findVerb(slug: string): HTMLElement | null {
@@ -110,12 +114,27 @@ export default function DetailOverlay() {
   const returned = useRef<(() => void) | null>(null);
   const lastSlug = useRef<string | null>(null);
   const swapping = useRef(false);
+  const showcaseRef = useRef(showcase);
 
   // Prima degli altri effetti: l'apertura legge da qui l'oggetto appena montato
   useLayoutEffect(() => {
     shownRef.current = shown;
     if (shown) lastSlug.current = shown.slug;
   }, [shown]);
+  useLayoutEffect(() => {
+    showcaseRef.current = showcase;
+  }, [showcase]);
+
+  // Le forme grandi del dettaglio si preparano mentre si guarda la gallery
+  useEffect(() => {
+    if (showcase === null || reduced) return;
+    let stop = () => {};
+    const start = window.setTimeout(() => (stop = preloadDetailShapes(objects)), 1500);
+    return () => {
+      clearTimeout(start);
+      stop();
+    };
+  }, [showcase, reduced]);
 
   const close = useCallback(() => {
     if (!objectFromPath(window.location.pathname)) return;
@@ -198,6 +217,9 @@ export default function DetailOverlay() {
   }, []);
 
   const onDepart = useCallback(() => showImage(null), [showImage]);
+  // Il volo di apertura è partito: partono anche titolo e testi
+  const launchRef = useRef<(() => void) | null>(null);
+  const onLaunch = useCallback(() => launchRef.current?.(), []);
   const onArrive = useCallback(() => {
     showImage(shownRef.current?.slug ?? null);
     setState((s) => (s.phase === "opening" ? { ...s, phase: "open" } : s));
@@ -226,32 +248,70 @@ export default function DetailOverlay() {
       })
     );
 
-    // Verbo: dall'etichetta della gallery al titolo
+    // Verbo: dall'etichetta della gallery al titolo, con la stessa durata e la stessa
+    // curva del volo delle particelle, così titolo e oggetto arrivano insieme
+    const flight = P.flightSeconds * 1000;
     const label = still ? null : findVerb(obj.slug);
     const h = title.current!;
+    const waiting: Animation[] = []; // pronte, ferme al primo fotogramma, fino al decollo
     if (label) {
       const from = toLabel(label.getBoundingClientRect(), h.getBoundingClientRect());
-      anims.push(
+      waiting.push(
         h.animate([{ transform: from }, { transform: "none" }], {
-          duration: P.verbSeconds * 1000,
-          easing: EASE_OUT,
+          duration: flight,
+          easing: FLIGHT_EASE_CSS,
           fill: "both",
         })
       );
     } else {
-      anims.push(h.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: "ease-out", fill: "both" }));
+      waiting.push(h.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-out", fill: "both" }));
     }
 
-    // Poi, tutti insieme, numero, nome, luogo e descrizione
-    const delay = label ? P.verbSeconds * 1000 + REVEAL_PAUSE : 250;
+    // Mentre l'oggetto atterra compaiono numero, nome e luogo; la descrizione sale da
+    // sotto, più lenta; per ultima la navigazione
     for (const r of el.querySelectorAll<HTMLElement>("[data-reveal]")) {
+      const story = r.dataset.story !== undefined;
+      const nav = r.tagName === "NAV";
+      if (story && !still) {
+        // La descrizione sale piano: partenza dolce e arrivo lunghissimo; si fa
+        // visibile lungo quasi tutta la salita, così non "salta" fuori
+        waiting.push(
+          r.animate(
+            [
+              { opacity: 0, transform: "translateY(2rem)" },
+              { opacity: 1, transform: "translateY(0.4rem)", offset: 0.75 },
+              { opacity: 1, transform: "none" },
+            ],
+            { duration: REVEAL_STORY, delay: flight * 0.6, easing: STORY_EASE, fill: "both" }
+          )
+        );
+        continue;
+      }
       const frames = still
         ? [{ opacity: 0 }, { opacity: 1 }]
         : [
-            { opacity: 0, transform: "translateY(0.5rem)" },
+            { opacity: 0, transform: "translateY(0.75rem)" },
             { opacity: 1, transform: "none" },
           ];
-      anims.push(r.animate(frames, { duration: REVEAL, delay, easing: "ease-out", fill: "both" }));
+      const delay = still ? 250 : flight * (nav ? 0.85 : 0.55);
+      waiting.push(r.animate(frames, { duration: REVEAL, delay, easing: EASE_OUT, fill: "both" }));
+    }
+    anims.push(...waiting);
+
+    // Le particelle partono quando la forma è pronta: fino ad allora tutto resta fermo
+    // all'inizio. Senza particelle (riduci movimento, layout non ancora noto) si parte subito.
+    const cloud = !still && showcaseRef.current !== null;
+    let launched = false;
+    const launch = () => {
+      if (launched) return;
+      launched = true;
+      waiting.forEach((a) => a.play());
+    };
+    let fallback = 0;
+    if (cloud) {
+      waiting.forEach((a) => a.pause());
+      launchRef.current = launch;
+      fallback = window.setTimeout(launch, LAUNCH_FALLBACK);
     }
 
     // Senza particelle (riduci movimento) l'immagine compare con una dissolvenza
@@ -263,7 +323,11 @@ export default function DetailOverlay() {
       }
     }
 
-    return () => anims.forEach((a) => a.cancel());
+    return () => {
+      clearTimeout(fallback);
+      launchRef.current = null;
+      anims.forEach((a) => a.cancel());
+    };
   }, [mounted, session]);
 
   // ——— Chiusura ———
@@ -290,31 +354,57 @@ export default function DetailOverlay() {
         })
       );
 
+    // Lo specchio dell'apertura: titolo e oggetto tornano insieme, con la stessa durata
+    // e la stessa curva del volo; i testi se ne vanno per primi, la descrizione prima
+    // di tutto (riscendendo da dove era salita); la condensa si dissolve finendo con l'atterraggio
+    const flight = P.flightSeconds * 1000;
     const done: Promise<unknown>[] = [];
-    for (const r of el.querySelectorAll("[data-reveal]")) done.push(fade(r, 250));
+    for (const r of el.querySelectorAll<HTMLElement>("[data-reveal]")) {
+      const story = r.dataset.story !== undefined;
+      const from = getComputedStyle(r);
+      const frames = still
+        ? [{ opacity: from.opacity }, { opacity: 0 }]
+        : [
+            { opacity: from.opacity, transform: from.transform === "none" ? "none" : from.transform },
+            { opacity: 0, transform: `translateY(${story ? "2.5rem" : "0.75rem"})` },
+          ];
+      done.push(
+        track(
+          r.animate(frames, {
+            // la descrizione per prima e in fretta: non deve restare sopra la gallery
+            duration: still ? 250 : story ? STORY_OUT : TEXT_OUT,
+            easing: "cubic-bezier(0.3, 0, 0.6, 1)",
+            fill: "forwards",
+          })
+        )
+      );
+    }
+    const glassMs = P.glassSeconds * 1000;
     done.push(
       track(
         glass.current!.animate([{ opacity: getComputedStyle(glass.current!).opacity }, { opacity: 0 }], {
-          duration: P.glassSeconds * 1000,
-          delay: 100,
-          easing: EASE_IN_OUT,
+          duration: glassMs,
+          delay: still ? 0 : Math.max(0, flight - glassMs),
+          easing: "cubic-bezier(0.3, 0, 0.2, 1)",
           fill: "forwards",
         })
       )
     );
 
-    // Il verbo torna alla sua etichetta (se titolo ed etichetta sono sullo schermo)
+    // Il verbo torna alla sua etichetta (se titolo ed etichetta sono sullo schermo),
+    // partendo da dov'è (anche a metà apertura)
     const h = title.current!;
     const label = still ? null : (hiddenLabel.current ?? findVerb(obj.slug));
+    const current = getComputedStyle(h).transform;
+    h.getAnimations().forEach((a) => a.cancel());
     const titleRect = h.getBoundingClientRect();
     const labelRect = label?.getBoundingClientRect();
     if (labelRect && labelRect.width > 0 && onScreen(titleRect) && onScreen(labelRect)) {
       done.push(
         track(
-          h.animate([{ transform: "none" }, { transform: toLabel(labelRect, titleRect) }], {
-            duration: P.verbSeconds * 1000,
-            delay: 100,
-            easing: EASE_IN_OUT,
+          h.animate([{ transform: current }, { transform: toLabel(labelRect, titleRect) }], {
+            duration: flight,
+            easing: FLIGHT_EASE_CSS,
             fill: "forwards",
           })
         )
@@ -364,21 +454,102 @@ export default function DetailOverlay() {
     };
   }, [closing, showcase]);
 
-  // ——— Cambio oggetto: i testi sfumano, cambiano, ricompaiono ———
+  // ——— Cambio oggetto: la stessa coreografia dell'apertura ———
+  // Escono in fretta (la descrizione per prima); poi, mentre le particelle compongono il
+  // nuovo oggetto, il titolo scivola dentro dal lato verso cui si va, numero, nome e
+  // luogo salgono appena, la descrizione sale da sotto per ultima. La navigazione resta
+  // ferma (ci si è appena cliccato): cambiano solo, sfumando, i verbi vicini.
+  const swapAnims = useRef<Animation[]>([]);
   useEffect(() => {
     const a = article.current;
     if (!shown || !a || state.text === shown.slug || phase === "closing" || swapping.current) return;
     swapping.current = true;
-    const out = a.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TEXT_SWAP, easing: "ease-in", fill: "forwards" });
-    out.finished
+    const still = prefersReducedMotion();
+    const dir = state.text && neighbours(state.text).prev.slug === shown.slug ? -1 : 1;
+    const flight = particleParams.flightSeconds * 1000;
+
+    const h = title.current!;
+    const story = a.querySelector<HTMLElement>("[data-story]")!;
+    const others = [...a.querySelectorAll<HTMLElement>("[data-reveal]")].filter(
+      (r) => r !== story && r.tagName !== "NAV"
+    );
+    const navVerbs = [...a.querySelectorAll<HTMLElement>(`.${styles.navVerb}`)];
+
+    // Si riparte da come sono ora (anche a metà di un cambio precedente)
+    const from = (el: HTMLElement) => {
+      const cs = getComputedStyle(el);
+      return { opacity: cs.opacity, transform: cs.transform === "none" ? "none" : cs.transform };
+    };
+    const all = [h, story, ...others, ...navVerbs];
+    const start = new Map(all.map((el) => [el, from(el)]));
+    swapAnims.current.forEach((x) => x.cancel());
+    const anims: Animation[] = [];
+    swapAnims.current = anims;
+    const play = (el: HTMLElement, frames: Keyframe[], o: KeyframeAnimationOptions) => {
+      const x = el.animate(frames, { fill: "both", ...o });
+      anims.push(x);
+      return x;
+    };
+    const leave = (el: HTMLElement, to: string, duration: number, delay = 0) =>
+      play(el, [start.get(el)!, { opacity: 0, transform: still ? "none" : to }], {
+        duration,
+        delay,
+        easing: "cubic-bezier(0.3, 0, 0.6, 1)",
+      }).finished;
+
+    const OUT = still ? 200 : SWAP_OUT;
+    const gone = Promise.all([
+      leave(story, "translateY(1rem)", still ? OUT : STORY_OUT),
+      leave(h, `translateX(${-1.5 * dir}rem)`, OUT, still ? 0 : 60),
+      ...others.map((r) => leave(r, "translateY(0.4rem)", OUT, still ? 0 : 60)),
+      ...navVerbs.map((v) => leave(v, "none", OUT)),
+    ]);
+
+    gone
       .catch(() => undefined)
       .then(() => {
         swapping.current = false;
-        dialog.current?.querySelector("[data-story]")?.scrollTo(0, 0);
+        if (swapAnims.current !== anims) return; // un altro cambio è già partito
+        story.scrollTo(0, 0);
         setState((s) => (s.shown ? { ...s, text: s.shown.slug } : s));
-        a.animate([{ opacity: 0 }, { opacity: 1 }], { duration: TEXT_SWAP, easing: "ease-out", fill: "forwards" });
+        if (still) {
+          for (const el of all)
+            play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 50, easing: "ease-out" });
+          return;
+        }
+        // tempi misurati dall'uscita, così titolo e oggetto nuovo arrivano insieme
+        const t = flight - OUT;
+        play(h, [{ opacity: 0, transform: `translateX(${2 * dir}rem)` }, { opacity: 1, transform: "none" }], {
+          duration: Math.max(500, t),
+          easing: FLIGHT_EASE_CSS,
+        });
+        for (const v of navVerbs)
+          play(v, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: t * 0.5, easing: "ease-out" });
+        for (const r of others)
+          play(r, [{ opacity: 0, transform: "translateY(0.75rem)" }, { opacity: 1, transform: "none" }], {
+            duration: REVEAL,
+            delay: t * 0.45,
+            easing: EASE_OUT,
+          });
+        play(
+          story,
+          [
+            { opacity: 0, transform: "translateY(2rem)" },
+            { opacity: 1, transform: "translateY(0.4rem)", offset: 0.75 },
+            { opacity: 1, transform: "none" },
+          ],
+          { duration: REVEAL_STORY, delay: t * 0.6, easing: STORY_EASE }
+        );
       });
   }, [shown, state.text, phase]);
+
+  // Alla chiusura comandano le animazioni di chiusura
+  useEffect(() => {
+    if (phase === "closing") {
+      swapAnims.current.forEach((x) => x.cancel());
+      swapAnims.current = [];
+    }
+  }, [phase]);
 
   // Riduci movimento: le immagini cambiano con una dissolvenza incrociata
   useEffect(() => {
@@ -485,6 +656,7 @@ export default function DetailOverlay() {
           mode={closing ? "close" : "open"}
           srcAnchor={showcase ? shown.slug : "stage"}
           dst={frame}
+          onLaunch={onLaunch}
           onDepart={onDepart}
           onArrive={onArrive}
           onReturned={onReturned}

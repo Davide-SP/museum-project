@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { MAX_COVERAGE, type MuseumObject } from "@/data/objects";
 import { breath } from "@/lib/breath";
+import { flightEase, flightEaseInverse } from "@/lib/easing";
 import { setLifted } from "@/lib/detail";
 import { particlesFor } from "@/lib/particle-budget";
 import { SHOWCASE_QUERY } from "@/lib/layout";
@@ -36,6 +37,8 @@ type Props = {
   srcAnchor: string;
   /** Il riquadro quadrato dell'immagine nel dettaglio. */
   dst: RefObject<HTMLElement | null>;
+  /** Il volo di apertura parte (la forma è pronta): titolo e testi partono con lui. */
+  onLaunch?: () => void;
   /** Le particelle prendono il posto dell'immagine vera: va nascosta. */
   onDepart: () => void;
   /** Le particelle sono diventate la foto nitida al suo posto: va mostrata l'immagine vera. */
@@ -55,8 +58,37 @@ function detailSide() {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const px = window.matchMedia(SHOWCASE_QUERY).matches
     ? Math.min(0.45 * w - 4 * rem, h - 4 * rem)
-    : w - 3 * rem;
+    : Math.min(w - 3 * rem, 0.34 * h);
   return Math.max(SIDE_STEP, Math.round(px / SIDE_STEP) * SIDE_STEP);
+}
+
+/**
+ * Prepara in anticipo le forme di tutti gli oggetti alla misura del dettaglio, una alla
+ * volta nei momenti liberi: così al clic il volo parte subito, insieme al titolo.
+ * Restituisce la funzione per interrompere.
+ */
+export function preloadDetailShapes(list: MuseumObject[]): () => void {
+  let cancelled = false;
+  let handle = 0;
+  const side = detailSide();
+  const slots = particlesFor(MAX_COVERAGE, particleParams.count, side);
+  // Safari non ha requestIdleCallback: lì un attimo di pausa tra un oggetto e l'altro
+  const hasIdle = typeof window.requestIdleCallback === "function";
+  const idle = (fn: () => void) => (hasIdle ? window.requestIdleCallback(fn, { timeout: 1500 }) : window.setTimeout(fn, 200));
+  let i = 0;
+  const next = () => {
+    if (cancelled || i >= list.length) return;
+    const o = list[i++];
+    prepareShape(o, particlesFor(o.coverage, particleParams.count, side), slots).finally(() => {
+      if (!cancelled) handle = idle(next);
+    });
+  };
+  handle = idle(next);
+  return () => {
+    cancelled = true;
+    if (hasIdle) window.cancelIdleCallback(handle);
+    else clearTimeout(handle);
+  };
 }
 
 type View = {
@@ -76,10 +108,14 @@ type Phase =
   | "done";
 
 const DIP = 0.55; // quanto si sciolgono a metà volo (0 = restano composte)
+// Da particelle a oggetto solido: una dissolvenza incrociata che comincia quando
+// l'oggetto sta per posarsi e continua dopo l'atterraggio (in secondi)
+const SOLIDIFY_LEAD = 0.25; // inizia così prima della fine del volo
+const SOLIDIFY = 0.9; // durata complessiva
+const smooth = (x: number) => x * x * (3 - 2 * x);
 const PHOTO_RETURN = 0.35; // s: dopo un cambio oggetto la foto torna così
 
 const now = () => performance.now() / 1000;
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
 type Rect = { left: number; top: number; size: number };
@@ -90,7 +126,7 @@ function squareOf(el: Element | null): Rect | null {
   return r.width > 0 ? { left: r.left, top: r.top, size: r.width } : null;
 }
 
-function Cloud({ object, mode, srcAnchor, dst, onDepart, onArrive, onReturned }: Props) {
+function Cloud({ object, mode, srcAnchor, dst, onLaunch, onDepart, onArrive, onReturned }: Props) {
   const invalidate = useThree((s) => s.invalidate);
   const group = useRef<THREE.Group>(null);
   const pointsMat = useRef<THREE.ShaderMaterial>(null);
@@ -108,12 +144,15 @@ function Cloud({ object, mode, srcAnchor, dst, onDepart, onArrive, onReturned }:
     landedAt: -Infinity,
     returnedLift: false,
     departed: false, // l'immagine vera è già stata nascosta
+    hide: 1, // quanto la foto è nascosta dalle particelle nell'ultimo fotogramma
+    hideAtClose: 0, // lo stesso, al momento della chiusura (si riparte da lì)
+    closedAt: 0,
   });
 
   // Callback sempre aggiornati senza rifare gli effetti
-  const cb = useRef({ onDepart, onArrive, onReturned });
+  const cb = useRef({ onLaunch, onDepart, onArrive, onReturned });
   useEffect(() => {
-    cb.current = { onDepart, onArrive, onReturned };
+    cb.current = { onLaunch, onDepart, onArrive, onReturned };
   });
 
   const n = particlesFor(object.coverage, particleParams.count, side);
@@ -182,6 +221,7 @@ function Cloud({ object, mode, srcAnchor, dst, onDepart, onArrive, onReturned }:
         a.t0 = now();
         a.v0 = breath.value;
         setLifted(object.slug);
+        cb.current.onLaunch?.();
       }
     } else if (a.phase !== "close" && a.phase !== "done") {
       const dur = particleParams.flightSeconds;
@@ -192,8 +232,11 @@ function Cloud({ object, mode, srcAnchor, dst, onDepart, onArrive, onReturned }:
         cb.current.onReturned();
         return;
       }
+      a.hideAtClose = a.phase === "idle" || a.phase === "hold" ? 0 : a.phase === "open" ? a.hide : 1;
       a.phase = "close";
-      a.t0 = now() - (1 - q) * dur;
+      a.closedAt = now();
+      // In chiusura la posizione è 1 - curva(k): si riparte esattamente da dove si è
+      a.t0 = now() - flightEaseInverse(1 - flightEase(q)) * dur;
       a.from = null;
       a.returnedLift = false;
     }
@@ -269,7 +312,10 @@ function Cloud({ object, mode, srcAnchor, dst, onDepart, onArrive, onReturned }:
       const k = clamp01((t - a.t0) / dur);
       q = k;
       alpha = clamp01((t - a.t0) / LIFT_FADE);
-      if (k >= 1) {
+      // in volo solo particelle; poi la foto sale piano mentre le particelle svaniscono
+      const solid = clamp01((t - a.t0 - (dur - SOLIDIFY_LEAD)) / SOLIDIFY);
+      photoHide = 1 - smooth(solid);
+      if (solid >= 1) {
         a.phase = "idle";
         a.departed = false;
         cb.current.onArrive(); // l'immagine vera compare: questo è l'ultimo fotogramma della nuvola
@@ -277,6 +323,9 @@ function Cloud({ object, mode, srcAnchor, dst, onDepart, onArrive, onReturned }:
     } else if (a.phase === "close") {
       const k = clamp01((t - a.t0) / dur);
       q = 1 - k;
+      // lo specchio dell'apertura: l'oggetto solido si scioglie piano in particelle
+      // mentre comincia a tornare
+      photoHide = a.hideAtClose + (1 - a.hideAtClose) * smooth(clamp01((t - a.closedAt) / SOLIDIFY));
       const left = (1 - k) * dur;
       alpha = clamp01(left / LIFT_FADE);
       if (left <= LIFT_FADE && !a.returnedLift) {
@@ -305,14 +354,20 @@ function Cloud({ object, mode, srcAnchor, dst, onDepart, onArrive, onReturned }:
       }
     }
 
+    // Posizione lungo il volo (0 = gallery, 1 = dettaglio). All'andata e al ritorno la
+    // stessa curva: parte piano e atterra dolcemente
+    const along = a.phase === "open" ? flightEase(q) : a.phase === "close" ? 1 - flightEase(1 - q) : 1;
+
     if (a.phase === "open" || a.phase === "close") {
-      const e = easeInOut(q);
-      // a metà volo si sciolgono un po', alle due estremità sono come erano
-      value = clamp01((a.v0 + (1 - a.v0) * e) * (1 - DIP * Math.sin(Math.PI * q)));
+      const e = along;
+      // a metà volo si sciolgono un po', alle due estremità sono come erano; il seno al
+      // quadrato si avvicina alle estremità senza scatti, così la foto si ricompone piano
+      const dip = Math.sin(Math.PI * q) ** 2;
+      value = clamp01((a.v0 + (1 - a.v0) * e) * (1 - DIP * dip));
     }
 
     // Riquadro a metà strada tra gallery e dettaglio
-    const e = a.phase === "open" || a.phase === "close" ? easeInOut(q) : 1;
+    const e = along;
     const rect = {
       left: source.left + (target.left - source.left) * e,
       top: source.top + (target.top - source.top) * e,
@@ -333,6 +388,7 @@ function Cloud({ object, mode, srcAnchor, dst, onDepart, onArrive, onReturned }:
     g.position.set(cx - size.width / 2, size.height / 2 - cy, 0);
     g.scale.set(sideLocal, sideLocal, 1);
 
+    a.hide = photoHide;
     const f = fm.uniforms;
     f.uPhoto.value = p.photo ? 1 : 0;
     f.uBreath.value = value;
