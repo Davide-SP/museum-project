@@ -19,11 +19,27 @@ function readLogo() {
 
 const logo = readLogo();
 
+/*
+ * Il ³ sale fino a 22 unità sopra la cima del disegno (Logo.module.css). Il riquadro
+ * dell'SVG si allarga verso l'alto di RISE_ROOM, così il ³ resta sempre dentro: alcuni
+ * browser (Safari su iPhone) tagliano quello che esce dall'SVG anche con overflow:
+ * visible. Il margine superiore negativo lascia il disegno dov'era.
+ */
+const RISE_ROOM = 32;
+const [vx, vy, vw, vh] = logo.viewBox.split(/[\s,]+/).map(Number);
+const viewBox = `${vx} ${vy - RISE_ROOM} ${vw} ${vh + RISE_ROOM}`;
+
 export default function Logo() {
   const last = logo.paths.length - 1;
   return (
     <h1 className={styles.logo} data-intro-logo>
-      <svg className={styles.image} viewBox={logo.viewBox} role="img" aria-label="10m³">
+      <svg
+        className={styles.image}
+        viewBox={viewBox}
+        style={{ marginTop: `calc(var(--logo-w) * ${-RISE_ROOM / vw})` }}
+        role="img"
+        aria-label="10m³"
+      >
         {logo.paths.map((p, i) => (
           <path key={i} d={p.d} fill={p.fill} className={i === last ? styles.cube : undefined} />
         ))}

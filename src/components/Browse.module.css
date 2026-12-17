@@ -120,6 +120,7 @@
 }
 
 .entry {
+  display: flex;
   height: var(--item-h);
   scroll-snap-align: start;
   scroll-snap-stop: always;
@@ -128,9 +129,10 @@
 .button {
   all: unset;
   box-sizing: border-box;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   height: 100%;
-  padding-inline: var(--margin);
+  padding-left: var(--margin);
   display: flex;
   align-items: center;
   gap: var(--space-xs);
@@ -174,9 +176,20 @@
   transform: none;
 }
 
-/* "apri →" in fondo alla riga, solo sul verbo attivo */
+/* "apri →" in fondo alla riga, solo sul verbo attivo: un pulsante a sé, largo e alto
+   abbastanza da prenderlo col dito */
 .open {
-  margin-left: auto;
+  all: unset;
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 5rem;
+  padding: 0 var(--margin) 0 var(--space-s);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  pointer-events: none;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.75rem;
   line-height: 1;
@@ -187,6 +200,12 @@
 
 .entry[data-active="true"] .open {
   opacity: 1;
+  pointer-events: auto;
+}
+
+.open:focus-visible {
+  outline: var(--hairline) solid var(--text);
+  outline-offset: -0.25rem;
 }
 
 /* durante l'ingresso no: compare a gallery composta */

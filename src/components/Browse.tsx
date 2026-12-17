@@ -47,13 +47,10 @@ export default function Browse() {
     };
   }, []);
 
-  // Un tocco su un verbo: se è già quello attivo apre la sua scheda (come un tocco
-  // sull'oggetto: stesso link, stesso volo delle particelle); altrimenti lo porta in cima
+  // Un tocco su un verbo lo porta in cima (lo seleziona) e basta; la scheda si apre
+  // da "apri →" o toccando l'oggetto. "apri →" usa il link dell'oggetto: stesso volo
+  // delle particelle
   const stage = useRef<HTMLAnchorElement>(null);
-  const tap = (i: number) => {
-    if (i === active) stage.current?.click();
-    else goTo(i);
-  };
 
   // Scorrere col dito sull'oggetto cambia oggetto: verso sinistra o verso l'alto il
   // successivo, verso destra o verso il basso il precedente. Uno scorrimento non apre.
@@ -133,20 +130,22 @@ export default function Browse() {
       <ol className={styles.list} ref={list} data-no-hold data-browse-list>
         {objects.map((o, i) => (
           <li key={o.id} className={styles.entry} data-active={i === active}>
-            <button
-              type="button"
-              className={styles.button}
-              onClick={() => tap(i)}
-              aria-label={i === active ? `${o.verbo}: apri la scheda` : undefined}
-            >
+            <button type="button" className={styles.button} onClick={() => goTo(i)}>
               <span className={styles.number} data-intro-hide>
                 ({o.id})
               </span>
               <span className={styles.verb} data-verb={o.slug}>{o.verbo}</span>
-              {/* sul verbo attivo: si capisce che un altro tocco apre la scheda */}
-              <span className={styles.open} aria-hidden>
-                apri →
-              </span>
+            </button>
+            {/* solo sul verbo attivo; area di tocco alta quanto la riga */}
+            <button
+              type="button"
+              className={styles.open}
+              onClick={() => stage.current?.click()}
+              tabIndex={i === active ? 0 : -1}
+              aria-hidden={i !== active}
+              aria-label={`apri la scheda di ${o.verbo}`}
+            >
+              apri →
             </button>
           </li>
         ))}
