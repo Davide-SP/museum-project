@@ -17,6 +17,11 @@
   }
 }
 
+/* blocchi in riga: all'ingresso ogni parola sale un poco mentre compare */
+.word {
+  display: inline-block;
+}
+
 .text {
   text-box: trim-start cap alphabetic;
 }

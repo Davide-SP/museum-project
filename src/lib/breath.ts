@@ -14,7 +14,7 @@
 
 import { DEFAULTS } from "./particle-params";
 
-export type PauseReason = "hold" | "hidden" | "detail";
+export type PauseReason = "hold" | "hidden" | "detail" | "intro";
 
 type Listener = () => void;
 
@@ -107,6 +107,12 @@ class BreathClock {
   resume(reason: PauseReason) {
     if (!this.reasons.delete(reason)) return;
     this.startLoop();
+    this.emit();
+  }
+
+  /** All'inizio della pausa a polmoni pieni: oggetto nitido (per rivedere l'ingresso). */
+  toFullLungs() {
+    this.phase = this.timing().inhale / this.timing().period;
     this.emit();
   }
 

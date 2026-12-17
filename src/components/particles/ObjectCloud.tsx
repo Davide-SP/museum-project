@@ -7,6 +7,7 @@ import { MAX_COVERAGE, type MuseumObject } from "@/data/objects";
 import { breath } from "@/lib/breath";
 import { cursor } from "@/lib/cursor";
 import { getLifted } from "@/lib/detail";
+import { intro } from "@/lib/intro";
 import { particleParams, subscribeParticleParams } from "@/lib/particle-params";
 import { particlesFor } from "@/lib/particle-budget";
 import { BlowField, FIELD_EXTENT } from "./blow-field";
@@ -31,7 +32,15 @@ type Props = {
   morph?: boolean;
   /** Solo con `morph`: oggetti da preparare in anticipo, nell'ordine. */
   preload?: MuseumObject[];
+  /**
+   * Solo durante l'ingresso su telefono: le particelle di un altro oggetto, poche, che
+   * girano nel vortice e poi cadono nel riquadro sfumando.
+   */
+  ghost?: boolean;
 };
+
+/** Ingresso su telefono: quota di particelle degli oggetti "fantasma". */
+const GHOST_SHARE = 0.25;
 
 type View = {
   shape: Shape;
@@ -119,7 +128,7 @@ function useParticleCount() {
   return count;
 }
 
-export default function ObjectCloud({ anchor, object, morph = false, preload }: Props) {
+export default function ObjectCloud({ anchor, object, morph = false, preload, ghost = false }: Props) {
   const group = useRef<THREE.Group>(null);
   const pointsMat = useRef<THREE.ShaderMaterial>(null);
   const photoMat = useRef<THREE.ShaderMaterial>(null);
@@ -140,7 +149,7 @@ export default function ObjectCloud({ anchor, object, morph = false, preload }: 
 
   const side = useAnchorSide(anchor);
   const count = useParticleCount();
-  const n = side ? particlesFor(object.coverage, count, side) : 0;
+  const n = side ? particlesFor(object.coverage, ghost ? count * GHOST_SHARE : count, side) : 0;
   // In "sfoglia" tutti gli oggetti condividono i posti dell'oggetto più grande
   const slots = morph ? (side ? particlesFor(MAX_COVERAGE, count, side) : 0) : n;
 
@@ -242,6 +251,12 @@ export default function ObjectCloud({ anchor, object, morph = false, preload }: 
     uMorphArc: { value: MORPH_ARC },
     uPhotoHide: { value: 0 },
     uAlpha: { value: 1 },
+    uIntroOn: { value: 0 },
+    uIntro: { value: 1 },
+    uIntroFill: { value: 1 },
+    uIntroAngle: { value: 0 },
+    uIntroCenter: { value: new THREE.Vector2() },
+    uIntroRadius: { value: new THREE.Vector2(1, 1) },
   }));
   const [photoUniforms] = useState(() => ({
     uPhoto: { value: 0 },
@@ -289,9 +304,13 @@ export default function ObjectCloud({ anchor, object, morph = false, preload }: 
     const margin = sideLocal * (0.5 + p.edgeSpread + p.drift + p.blowStrength + MORPH_ARC);
     const cx = rect.left + (b.x + b.w / 2) * S;
     const cy = rect.top + (b.y + b.h / 2) * S;
-    // Si anima solo ciò che è sullo schermo (o appena fuori)
-    const onScreen = S > 0 && cy + margin > 0 && cy - margin < size.height;
-    g.visible = onScreen && alpha.current > 0;
+    // Si anima solo ciò che è sullo schermo (o appena fuori); nell'ingresso tutto, perché
+    // le particelle girano attorno al centro dello schermo
+    const inIntro = intro.active;
+    const onScreen = S > 0 && (inIntro || (cy + margin > 0 && cy - margin < size.height));
+    // I fantasmi dell'ingresso cadono nel riquadro sfumando
+    const ghostAlpha = ghost ? 1 - Math.min(1, Math.max(0, (intro.compose - 0.25) / 0.45)) : 1;
+    g.visible = onScreen && alpha.current > 0 && ghostAlpha > 0;
     if (!g.visible) return;
 
     g.position.set(cx - size.width / 2, size.height / 2 - cy, 0);
@@ -321,7 +340,10 @@ export default function ObjectCloud({ anchor, object, morph = false, preload }: 
         fl.landedAt = now;
       }
     }
-    const photoHide = fl.flying ? 1 : Math.min(1, Math.max(0, 1 - (now - fl.landedAt) / PHOTO_RETURN));
+    let photoHide = fl.flying ? 1 : Math.min(1, Math.max(0, 1 - (now - fl.landedAt) / PHOTO_RETURN));
+    // Nell'ingresso la foto nitida torna solo alla fine; i fantasmi non ce l'hanno mai
+    if (inIntro) photoHide = Math.max(photoHide, 1 - intro.photo);
+    if (ghost) photoHide = 1;
 
     const value = breath.value;
     const photoOn = p.photo ? 1 : 0;
@@ -334,7 +356,7 @@ export default function ObjectCloud({ anchor, object, morph = false, preload }: 
     f.uField.value = field.texture;
     f.uMap.value = view.photo;
     f.uPhotoHide.value = photoHide;
-    f.uAlpha.value = alpha.current;
+    f.uAlpha.value = alpha.current * ghostAlpha;
 
     const u = pm.uniforms;
     u.uPhoto.value = photoOn;
@@ -354,7 +376,17 @@ export default function ObjectCloud({ anchor, object, morph = false, preload }: 
     u.uBlowStrength.value = p.blowStrength;
     u.uMorph.value = progress;
     u.uPhotoHide.value = photoHide;
-    u.uAlpha.value = alpha.current;
+    u.uAlpha.value = alpha.current * ghostAlpha;
+    u.uIntroOn.value = inIntro ? 1 : 0;
+    if (inIntro) {
+      u.uIntro.value = intro.compose;
+      u.uIntroFill.value = intro.fill;
+      u.uIntroAngle.value = intro.angle;
+      // centro dello schermo e raggi del vortice, nelle unità locali di questa nuvola
+      // (y verso l'alto)
+      u.uIntroCenter.value.set((size.width / 2 - cx) / sideLocal, (cy - size.height / 2) / sideLocal);
+      u.uIntroRadius.value.set((size.width * 0.62) / sideLocal, (size.height * 0.6) / sideLocal);
+    }
   });
 
   if (!view) return null;

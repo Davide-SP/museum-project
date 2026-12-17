@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import { objects } from "@/data/objects";
 import { useActiveObject } from "@/lib/active-object";
 import { breath } from "@/lib/breath";
 import { subscribeCursor } from "@/lib/cursor";
 import { subscribeLifted } from "@/lib/detail";
+import { intro } from "@/lib/intro";
 import { useShowcaseLayout } from "@/lib/layout";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { MAX_DPR, subscribeParticleParams } from "@/lib/particle-params";
@@ -28,6 +29,8 @@ function Invalidator() {
     const unsubCursor = subscribeCursor(() => invalidate());
     // La nuvola dell'oggetto aperto nel dettaglio sfuma anche a respiro fermo
     const unsubLift = subscribeLifted(() => invalidate());
+    // L'ingresso ha il suo orologio (il respiro è fermo finché non finisce)
+    const unsubIntro = intro.subscribe(() => invalidate());
     window.addEventListener("scroll", invalidate as () => void, opts);
     window.addEventListener("resize", invalidate as () => void, opts);
     return () => {
@@ -35,6 +38,7 @@ function Invalidator() {
       unsubParams();
       unsubCursor();
       unsubLift();
+      unsubIntro();
       window.removeEventListener("scroll", invalidate as () => void);
       window.removeEventListener("resize", invalidate as () => void);
     };
@@ -42,15 +46,28 @@ function Invalidator() {
   return null;
 }
 
+const subscribeIntro = (fn: () => void) => intro.subscribe(fn);
+const introActive = () => intro.active;
+const notActive = () => false;
+
 /** Sfoglia: una sola nuvola che vola da un oggetto all'altro. */
 function BrowseCloud() {
+  const inIntro = useSyncExternalStore(subscribeIntro, introActive, notActive);
   const active = useActiveObject();
   // Prima i vicini (dove è più probabile andare), poi gli altri
   const preload = useMemo(
     () => objects.filter((_, i) => i !== active).sort((a, b) => Math.abs(objects.indexOf(a) - active) - Math.abs(objects.indexOf(b) - active)),
     [active]
   );
-  return <ObjectCloud anchor="stage" object={objects[active]} morph preload={preload} />;
+  return (
+    <>
+      <ObjectCloud anchor="stage" object={objects[active]} morph preload={preload} />
+      {/* Ingresso: nel vortice girano anche gli altri oggetti, con meno particelle; alla
+          fine cadono nel riquadro e sfumano mentre il primo oggetto si compone */}
+      {inIntro &&
+        objects.map((o, i) => (i === active ? null : <ObjectCloud key={o.id} anchor="stage" object={o} ghost />))}
+    </>
+  );
 }
 
 export default function ParticleField() {

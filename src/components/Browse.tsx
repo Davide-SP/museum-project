@@ -63,7 +63,7 @@ export default function Browse() {
       <header className={styles.header}>
         <Concept />
       </header>
-      <p className={styles.counter} aria-live="polite">
+      <p className={styles.counter} aria-live="polite" data-intro-hide>
         {pad(active + 1)} / {pad(objects.length)}
       </p>
       <div className={styles.stage}>
@@ -72,6 +72,7 @@ export default function Browse() {
           slug={objects[active].slug}
           className={styles.square}
           data-particle-anchor="stage"
+          data-intro-hide
           aria-label={`${objects[active].verbo}: ${objects[active].nome}`}
         >
           {objects.map((o, i) => (
@@ -93,7 +94,9 @@ export default function Browse() {
         {objects.map((o, i) => (
           <li key={o.id} className={styles.entry} data-active={i === active}>
             <button type="button" className={styles.button} onClick={() => goTo(i)}>
-              <span className={styles.number}>({o.id})</span>
+              <span className={styles.number} data-intro-hide>
+                ({o.id})
+              </span>
               <span className={styles.verb} data-verb={o.slug}>{o.verbo}</span>
             </button>
           </li>

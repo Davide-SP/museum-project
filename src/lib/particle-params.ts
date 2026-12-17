@@ -39,6 +39,12 @@ export const DEFAULTS = {
   holdWordLag: 0.12, // s: ritardo con cui la parola segue il cursore
   holdCircleMin: 24, // px: diametro del cerchio a fine espirazione
   holdCircleMax: 56, // px: diametro del cerchio a polmoni pieni
+  introEmpty: 0.3, // s: ingresso, solo lo sfondo
+  introFill: 2.7, // s: ingresso, il contatore sale e il vortice si riempie
+  introPause: 0.6, // s: ingresso, il vortice rallenta fino a fermarsi
+  introCompose: 2.2, // s: ingresso, tutto vola al suo posto
+  introSpin: 0.6, // rad/s: velocità del vortice (i verbi girano più lenti)
+  introVerbs: 10, // verbi nel vortice (al massimo i dieci titoli)
 };
 
 export type EffectDefaults = typeof DEFAULTS;
@@ -83,6 +89,12 @@ export type ParticleParams = {
   holdWordLag: number;
   holdCircleMin: number;
   holdCircleMax: number;
+  introEmpty: number;
+  introFill: number;
+  introPause: number;
+  introCompose: number;
+  introSpin: number;
+  introVerbs: number;
 };
 
 export function defaultParticleParams(): ParticleParams {
@@ -115,6 +127,12 @@ export function defaultParticleParams(): ParticleParams {
     holdWordLag: d.holdWordLag,
     holdCircleMin: d.holdCircleMin,
     holdCircleMax: d.holdCircleMax,
+    introEmpty: d.introEmpty,
+    introFill: d.introFill,
+    introPause: d.introPause,
+    introCompose: d.introCompose,
+    introSpin: d.introSpin,
+    introVerbs: d.introVerbs,
   };
 }
 

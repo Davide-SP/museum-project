@@ -35,6 +35,10 @@
   /* Su desktop il logo è alto quanto il primo paragrafo del concept accanto: dalla cima
      delle maiuscole alla base della terza riga (2 righe da 1.5 × 0.9375rem + la prima) */
   --logo-ink-desktop: 3.84rem;
+  /* Su telefono: l'altezza che aveva il logo precedente (4.5rem di larghezza) */
+  --logo-ink-mobile: 2.02rem;
+  /* Su telefono gli oggetti (sfoglia e scheda) ingranditi di tanto nel loro spazio */
+  --object-scale-mobile: 1.25;
 
   /* Linee sottili */
   --hairline: 1px;
@@ -93,4 +97,33 @@ html.is-holding * {
 html.detail-open,
 html.detail-open body {
   overflow: hidden;
+}
+
+/*
+ * Animazione d'ingresso (src/lib/intro.ts): data-intro sull'<html> = wait | fill | compose.
+ * Fino alla composizione si vede solo lo sfondo (e la tela delle particelle). Nella
+ * composizione numeri e suggerimento sfumano dentro; logo e verbi arrivano volando e
+ * le parole del concept si condensano una dopo l'altra (le porta il componente Intro).
+ * Finito l'ingresso l'attributo sparisce.
+ */
+html[data-intro] [data-intro-hide],
+html[data-intro] [data-intro-logo],
+html[data-intro] [data-intro-word],
+html[data-intro] [data-verb] {
+  opacity: 0;
+}
+
+html[data-intro="compose"] [data-intro-hide] {
+  opacity: 1;
+  transition: opacity 0.9s ease 0.35s;
+}
+
+/* Senza movimento: niente voli, tutta la gallery sfuma dentro insieme */
+@media (prefers-reduced-motion: reduce) {
+  html[data-intro="compose"] [data-intro-hide],
+  html[data-intro="compose"] [data-intro-logo],
+  html[data-intro="compose"] [data-verb] {
+    opacity: 1;
+    transition: opacity 0.6s ease;
+  }
 }

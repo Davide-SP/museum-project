@@ -92,6 +92,8 @@
   position: relative;
   width: min(100%, 34svh);
   aspect-ratio: 1;
+  /* Su telefono l'oggetto più grande, nello stesso spazio (come in sfoglia) */
+  scale: var(--object-scale-mobile);
 }
 
 /* Immagini vere (oggetto e vicini, già caricati): visibili solo all'arrivo delle particelle */
@@ -162,6 +164,52 @@
   line-height: 1.6;
 }
 
+/* registrate, così le sfumature della descrizione compaiono e spariscono morbide */
+@property --fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/*
+ * Quando la descrizione è più lunga dello spazio, i bordi da cui continua sfumano:
+ * si capisce che si scorre. Le sfumature si accendono solo se c'è altro testo da
+ * quella parte (data-more, da DetailOverlay) e spariscono arrivati in fondo.
+ */
+.story {
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--fade-top),
+    #000 calc(100% - var(--fade-bottom)),
+    transparent
+  );
+  transition:
+    --fade-top 0.3s ease,
+    --fade-bottom 0.3s ease;
+}
+
+.story[data-more~="above"] {
+  --fade-top: 2rem;
+}
+
+.story[data-more~="below"] {
+  --fade-bottom: 3.5rem;
+}
+
+/* una parola per blocco: compaiono una dopo l'altra (DetailOverlay) */
+.word {
+  display: inline-block;
+}
+
 .story p + p {
   margin-top: 1em;
 }
@@ -169,7 +217,8 @@
 .nav {
   flex: none;
   margin-top: auto;
-  padding-top: var(--space-m);
+  /* staccata dalla descrizione (su telefono le stanno sotto, attaccate) */
+  padding-top: calc(var(--space-m) * 1.75);
   width: 100%;
   display: flex;
   justify-content: space-between;
@@ -224,6 +273,7 @@
   }
 
   .frame {
+    scale: none;
     width: min(100%, calc(100dvh - 2 * var(--margin)));
   }
 
@@ -238,6 +288,15 @@
   .story {
     font-size: 1rem;
     line-height: 1.55;
+  }
+
+  .nav {
+    padding-top: var(--space-m);
+  }
+
+  /* su desktop la descrizione resta nitida fino al bordo: niente sfumature */
+  .story {
+    mask-image: none;
   }
 
   .text {

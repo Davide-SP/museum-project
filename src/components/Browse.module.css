@@ -9,8 +9,8 @@
 
 .browse {
   --margin: var(--space-m);
-  /* altezza della parte visibile del logo (Logo.module.css: 4.5rem × 158.36 / 353) */
-  --logo-h: calc(4.5rem * 158.36 / 353);
+  /* altezza della parte visibile del logo (Logo.module.css) */
+  --logo-h: var(--logo-ink-mobile);
   --item-h: 3.25rem;
   /* la lista mostra il verbo attivo e i due successivi */
   --list-h: calc(var(--item-h) * 3 + var(--hint-h) + var(--margin));
@@ -56,6 +56,9 @@
     calc(100cqh / (var(--max-bh) + 2 * var(--dispersion)))
   );
   aspect-ratio: 1;
+  /* Su telefono l'oggetto sembrava piccolo: lo si ingrandisce senza toccare
+     l'impaginazione (particelle e immagini seguono il riquadro ingrandito) */
+  scale: var(--object-scale-mobile);
 }
 
 /* Immagini ferme: solo con "riduci movimento", e cambiano con una dissolvenza */

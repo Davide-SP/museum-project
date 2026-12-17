@@ -9,7 +9,7 @@ import styles from "./Logo.module.css";
  */
 function readLogo() {
   const svg = readFileSync(join(process.cwd(), "public/brand/Logo.svg"), "utf8");
-  const viewBox = svg.match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 353 232";
+  const viewBox = svg.match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 533 213";
   const paths = [...svg.matchAll(/<path\b[^>]*\bd="([^"]+)"[^>]*>/g)].map((m) => ({
     d: m[1],
     fill: m[0].match(/\bfill="([^"]+)"/)?.[1] ?? "currentColor",
@@ -22,7 +22,7 @@ const logo = readLogo();
 export default function Logo() {
   const last = logo.paths.length - 1;
   return (
-    <h1 className={styles.logo}>
+    <h1 className={styles.logo} data-intro-logo>
       <svg className={styles.image} viewBox={logo.viewBox} role="img" aria-label="10m³">
         {logo.paths.map((p, i) => (
           <path key={i} d={p.d} fill={p.fill} className={i === last ? styles.cube : undefined} />

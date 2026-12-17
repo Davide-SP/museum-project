@@ -1,0 +1,89 @@
+/* Ingresso: contatore e verbi sopra la tela delle particelle, sotto nulla da cliccare */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+
+.counter {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  font-family: var(--font-counter), var(--font-display), serif;
+  font-weight: 200;
+  /* grande e sottile */
+  font-size: clamp(4rem, 11vw, 9.5rem);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text);
+  opacity: 0;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+}
+
+/* Punto zero-dimensionale sulla linea di base, all'inizio delle cifre: da qui si misura */
+.mark {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  vertical-align: baseline;
+}
+
+/* Spaziature del logo: -10% tra le cifre, -8% tra lo 0 e la m. Mentre conta le cifre
+   hanno larghezza fissa, così il numero non balla; a "10" tornano proporzionali come
+   nel logo. */
+.num {
+  letter-spacing: -0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+.num[data-full] {
+  font-variant-numeric: normal;
+}
+
+.unit {
+  /* la spaziatura dell'ultima cifra (-0.1em) più questa = -0.08em */
+  margin-left: 0.02em;
+}
+
+/* ³ piccolo e in alto, come nel logo: alto poco più di un quarto delle cifre, la cima
+   appena sopra quella dell'1, staccato dalla m quanto nel logo. Un peso in più (Regular) perché è più piccolo.
+   (misure prese sul logo e su Saira) */
+.cube {
+  display: inline-block;
+  font-weight: 400;
+  font-size: 0.268em;
+  vertical-align: 1.92em;
+  margin-left: -0.3em;
+}
+
+/* I dieci verbi: stesso carattere delle etichette, in cui atterrano */
+.verb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text);
+  transform-origin: 0 0;
+  will-change: transform, opacity, filter;
+  opacity: 0;
+}
+
+.verb {
+  font-family: var(--font-display), serif;
+  font-weight: 200;
+  text-transform: lowercase;
+  letter-spacing: -0.01em;
+}
+
+
+@media (max-width: 767px), (orientation: portrait) {
+  .counter {
+    font-size: 17vw;
+  }
+}

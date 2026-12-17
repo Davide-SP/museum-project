@@ -7,6 +7,7 @@ import Showcase from "@/components/Showcase";
 import HoldHint from "@/components/header/HoldHint";
 import DetailOverlay from "@/components/detail/DetailOverlay";
 import DevTools from "@/components/dev/DevTools";
+import Intro from "@/components/intro/Intro";
 import ParticleField from "@/components/particles/ParticleField";
 
 /*
@@ -30,6 +31,7 @@ export default function GalleryLayout({ children, modal }: LayoutProps<"/">) {
       <Browse />
       <HoldHint />
       <HoldToPause />
+      <Intro />
       <Suspense fallback={null}>
         <DetailOverlay />
       </Suspense>

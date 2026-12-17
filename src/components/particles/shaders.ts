@@ -35,6 +35,14 @@ export const pointsVertex = /* glsl */ `
   uniform float uMorphArc;
   uniform float uPhotoHide;     // 1 = foto nascosta (in volo e subito dopo): particelle visibili
   uniform float uAlpha;         // dissolvenza dell'intera nuvola (passaggio gallery ↔ dettaglio)
+  // Ingresso del sito: le particelle girano in un vortice attorno al centro dello
+  // schermo, poi volano a comporre il loro oggetto.
+  uniform float uIntroOn;       // 1 = ingresso in corso
+  uniform float uIntro;         // 0 = nel vortice, 1 = al loro posto nell'oggetto
+  uniform float uIntroFill;     // quota di particelle visibili (cresce col contatore)
+  uniform float uIntroAngle;    // rotazione del vortice (radianti)
+  uniform vec2 uIntroCenter;    // centro dello schermo, in unità locali
+  uniform vec2 uIntroRadius;    // raggi del vortice (ellisse), in unità locali
 
   attribute vec4 aColor;
   attribute float aEdge;
@@ -91,6 +99,29 @@ export const pointsVertex = /* glsl */ `
     p.xy += (f.rg * 2.0 - 1.0) * uBlowStrength;
     float blown = f.b;
 
+    float introShow = 1.0;
+    if (uIntroOn > 0.5) {
+      // Sparse attorno al centro (lì c'è il contatore), ognuna vaga per conto suo con
+      // velocità e direzioni diverse: niente orbite. Appena una leggera deriva comune.
+      float h = fract(aRandom.x * 12.9898 + aRandom.y * 78.233);
+      float rr = mix(0.22, 1.0, sqrt(fract(aRandom.w * 7.31 + aRandom.z * 3.17)));
+      float th = aRandom.x * 6.2831853 + uIntroAngle * 0.15;
+      float t = uIntroAngle * 2.2;
+      vec4 fq = vec4(0.6, 0.9, 1.3, 1.7) + 1.4 * fract(aRandom * vec4(17.1, 23.3, 31.7, 41.9));
+      vec4 ph = 6.2831853 * fract(aRandom.yzwx * vec4(13.7, 19.3, 7.9, 11.1));
+      vec2 wander = vec2(
+        sin(t * fq.x + ph.x) + 0.6 * sin(t * fq.z + ph.z),
+        cos(t * fq.y + ph.y) + 0.6 * sin(t * fq.w + ph.w)
+      ) * 0.16;
+      vec2 vortex = uIntroCenter + (vec2(cos(th), sin(th)) * rr + wander) * uIntroRadius;
+      // Volo verso casa: partenze scaglionate, arrivo dolce
+      float c = clamp(uIntro * 1.5 - aRandom.z * 0.5, 0.0, 1.0);
+      float ce = c * c * (3.0 - 2.0 * c);
+      p.xy = mix(vortex, p.xy, ce);
+      // Compaiono in proporzione al contatore
+      introShow = clamp((uIntroFill * 1.03 - h) / 0.03, 0.0, 1.0);
+    }
+
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
     gl_PointSize = mix(uSizeMin, uSizeMax, aRandom.w) * uPixelRatio;
 
@@ -103,7 +134,7 @@ export const pointsVertex = /* glsl */ `
     float travel = clamp(amount / max(uEdgeSpread, 1e-4), 0.0, 1.0);
 
     vColor = color.rgb;
-    vAlpha = color.a * show * opacity * (1.0 - uFarFade * travel) * uAlpha;
+    vAlpha = color.a * show * opacity * (1.0 - uFarFade * travel) * uAlpha * introShow;
   }
 `;
 

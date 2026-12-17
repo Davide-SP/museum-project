@@ -51,9 +51,7 @@ const PULL_CLOSE = 110; // px di trascinamento oltre i quali si chiude
 const PULL_RESIST = 0.6; // il contenuto segue il dito un po' più lentamente
 const SWAP_OUT = 300; // ms: cambiando oggetto, i testi se ne vanno in questo tempo
 const REVEAL = 700; // ms: comparsa di numero, nome, luogo e navigazione
-const REVEAL_STORY = 1800; // ms: la descrizione che sale da sotto
-const STORY_EASE = "cubic-bezier(0.4, 0, 0.2, 1)"; // parte dolce, arriva lentissima
-const STORY_OUT = 260; // ms: in chiusura la descrizione sparisce per prima
+const STORY_OUT = 220; // ms: in chiusura la descrizione si dissolve per prima
 const TEXT_OUT = 400; // ms: in chiusura numero, nome, luogo e navigazione
 const LAUNCH_FALLBACK = 3000; // ms: se le particelle non partono, i testi partono lo stesso
 const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)"; // rallenta alla fine
@@ -68,6 +66,37 @@ function findVerb(slug: string): HTMLElement | null {
 }
 
 /** Trasformazione che porta il titolo sopra l'etichetta (origine in alto a sinistra). */
+const TITLE_MIN = 500; // ms: cambiando oggetto, la messa a fuoco del titolo dura almeno tanto
+// Descrizione, uguale all'apertura e cambiando oggetto: parte a metà del volo
+// dell'oggetto (WORD_START del volo) ed è tutta nitida dopo WORD_SPREAD + WORD_IN
+const WORD_START = 0.45;
+const WORD_IN = 480; // ms: ogni parola, da sfocata a nitida
+const WORD_SPREAD = 420; // ms: dalla prima all'ultima parola visibile
+
+/**
+ * La descrizione compare parola per parola, come il concept all'ingresso: ogni parola
+ * da sfocata e un poco più in basso, una dopo l'altra. Conta solo quello che si vede;
+ * il resto (da scorrere) arriva con le ultime. Finita, l'animazione si toglie.
+ */
+function condenseWords(root: HTMLElement, delay: number, spread = WORD_SPREAD, duration = WORD_IN): Animation[] {
+  const words = [...root.querySelectorAll<HTMLElement>("[data-word]")];
+  const bottom = root.getBoundingClientRect().bottom;
+  const visible = Math.max(1, words.filter((w) => w.getBoundingClientRect().top < bottom).length);
+  const step = Math.min(14, spread / visible);
+  return words.map((w, i) => {
+    w.getAnimations().forEach((a) => a.cancel());
+    const a = w.animate(
+      [
+        { opacity: 0, filter: "blur(5px)", transform: "translateY(0.3em)" },
+        { opacity: 1, filter: "blur(0px)", transform: "none" },
+      ],
+      { duration, delay: delay + Math.min(i, visible) * step, easing: "cubic-bezier(0.25, 0.1, 0.25, 1)", fill: "both" }
+    );
+    a.finished.then(() => a.cancel()).catch(() => undefined);
+    return a;
+  });
+}
+
 function toLabel(label: DOMRect, title: DOMRect) {
   const s = label.height / title.height;
   return `translate(${label.left - title.left}px, ${label.top - title.top}px) scale(${s})`;
@@ -220,6 +249,11 @@ export default function DetailOverlay() {
   // Il volo di apertura è partito: partono anche titolo e testi
   const launchRef = useRef<(() => void) | null>(null);
   const onLaunch = useCallback(() => launchRef.current?.(), []);
+  // Cambiando oggetto: quando è partito il volo verso quello nuovo
+  const morphAt = useRef(0);
+  const onMorph = useCallback(() => {
+    morphAt.current = performance.now();
+  }, []);
   const onArrive = useCallback(() => {
     showImage(shownRef.current?.slug ?? null);
     setState((s) => (s.phase === "opening" ? { ...s, phase: "open" } : s));
@@ -273,18 +307,8 @@ export default function DetailOverlay() {
       const story = r.dataset.story !== undefined;
       const nav = r.tagName === "NAV";
       if (story && !still) {
-        // La descrizione sale piano: partenza dolce e arrivo lunghissimo; si fa
-        // visibile lungo quasi tutta la salita, così non "salta" fuori
-        waiting.push(
-          r.animate(
-            [
-              { opacity: 0, transform: "translateY(2rem)" },
-              { opacity: 1, transform: "translateY(0.4rem)", offset: 0.75 },
-              { opacity: 1, transform: "none" },
-            ],
-            { duration: REVEAL_STORY, delay: flight * 0.6, easing: STORY_EASE, fill: "both" }
-          )
-        );
+        // La descrizione si condensa parola per parola mentre l'oggetto atterra
+        waiting.push(...condenseWords(r, flight * WORD_START));
         continue;
       }
       const frames = still
@@ -362,12 +386,16 @@ export default function DetailOverlay() {
     for (const r of el.querySelectorAll<HTMLElement>("[data-reveal]")) {
       const story = r.dataset.story !== undefined;
       const from = getComputedStyle(r);
+      const fromFrame = { opacity: from.opacity, transform: from.transform === "none" ? "none" : from.transform };
       const frames = still
         ? [{ opacity: from.opacity }, { opacity: 0 }]
-        : [
-            { opacity: from.opacity, transform: from.transform === "none" ? "none" : from.transform },
-            { opacity: 0, transform: `translateY(${story ? "2.5rem" : "0.75rem"})` },
-          ];
+        : story
+          ? // la descrizione si dissolve sul posto, sfocandosi: il contrario di come è arrivata
+            [
+              { ...fromFrame, filter: "blur(0px)" },
+              { opacity: 0, transform: "translateY(0.3rem)", filter: "blur(5px)" },
+            ]
+          : [fromFrame, { opacity: 0, transform: "translateY(0.75rem)" }];
       done.push(
         track(
           r.animate(frames, {
@@ -460,10 +488,45 @@ export default function DetailOverlay() {
   // luogo salgono appena, la descrizione sale da sotto per ultima. La navigazione resta
   // ferma (ci si è appena cliccato): cambiano solo, sfumando, i verbi vicini.
   const swapAnims = useRef<Animation[]>([]);
+  // Testo nuovo appena disegnato: quando far partire le parole della descrizione, quando
+  // devono essere tutte arrivate, quando atterra il titolo (performance.now) e da che
+  // lato arriva
+  const pendingWords = useRef<{ start: number; titleEnd: number; dir: number } | null>(null);
+  useLayoutEffect(() => {
+    const delay = pendingWords.current;
+    const story = article.current?.querySelector<HTMLElement>("[data-story]");
+    if (delay === null || !story) return;
+    pendingWords.current = null;
+    // Prima del disegno: il testo nuovo è già lì, nascosto parola per parola; solo ora
+    // il riquadro (svuotato all'uscita) torna visibile. Farlo prima mostrava per un
+    // attimo il testo vecchio intero.
+    // parte insieme a numero, nome e luogo, con gli stessi tempi dell'apertura
+    const words = condenseWords(story, Math.max(0, delay.start - performance.now()));
+    swapAnims.current.push(...words, story.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 1, fill: "both" }));
+
+    // Il titolo nuovo entra come una parola sola: sfocato, scivolando appena dal lato
+    // verso cui si va, e mette a fuoco quando atterra l'oggetto
+    const h = title.current;
+    if (!h) return;
+    swapAnims.current.push(
+      h.animate(
+        [
+          { opacity: 0, filter: "blur(8px)", transform: `translateX(${0.75 * delay.dir}rem)` },
+          { opacity: 1, filter: "blur(0px)", transform: "none" },
+        ],
+        {
+          duration: Math.max(TITLE_MIN, delay.titleEnd - performance.now()),
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          fill: "both",
+        }
+      )
+    );
+  }, [state.text]);
   useEffect(() => {
     const a = article.current;
     if (!shown || !a || state.text === shown.slug || phase === "closing" || swapping.current) return;
     swapping.current = true;
+    const swapStart = performance.now();
     const still = prefersReducedMotion();
     const dir = state.text && neighbours(state.text).prev.slug === shown.slug ? -1 : 1;
     const flight = particleParams.flightSeconds * 1000;
@@ -500,7 +563,15 @@ export default function DetailOverlay() {
     const OUT = still ? 200 : SWAP_OUT;
     const gone = Promise.all([
       leave(story, "translateY(1rem)", still ? OUT : STORY_OUT),
-      leave(h, `translateX(${-1.5 * dir}rem)`, OUT, still ? 0 : 60),
+      // il titolo si sfoca e scivola appena via, senza scatti
+      play(
+        h,
+        [
+          { ...start.get(h)!, filter: "blur(0px)" },
+          { opacity: 0, transform: still ? "none" : `translateX(${-0.6 * dir}rem)`, filter: still ? "none" : "blur(6px)" },
+        ],
+        { duration: OUT, easing: "cubic-bezier(0.4, 0, 1, 1)" }
+      ).finished,
       ...others.map((r) => leave(r, "translateY(0.4rem)", OUT, still ? 0 : 60)),
       ...navVerbs.map((v) => leave(v, "none", OUT)),
     ]);
@@ -517,31 +588,57 @@ export default function DetailOverlay() {
             play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 50, easing: "ease-out" });
           return;
         }
-        // tempi misurati dall'uscita, così titolo e oggetto nuovo arrivano insieme
-        const t = flight - OUT;
-        play(h, [{ opacity: 0, transform: `translateX(${2 * dir}rem)` }, { opacity: 1, transform: "none" }], {
-          duration: Math.max(500, t),
-          easing: FLIGHT_EASE_CSS,
-        });
+        // Tempi presi dal volo vero delle particelle verso l'oggetto nuovo (partito
+        // mentre i testi vecchi uscivano): il titolo atterra con l'oggetto, numero, nome e
+        // luogo a metà volo; la descrizione parte con loro, come all'apertura.
+        const flew = morphAt.current >= swapStart - 50 ? morphAt.current : swapStart;
+        const elapsed = performance.now() - flew;
+        // (il titolo nuovo parte appena è disegnato: vedi sopra)
         for (const v of navVerbs)
-          play(v, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: t * 0.5, easing: "ease-out" });
+          play(v, [{ opacity: 0 }, { opacity: 1 }], {
+            duration: 500,
+            delay: Math.max(0, flight * 0.5 - elapsed),
+            easing: "ease-out",
+          });
         for (const r of others)
           play(r, [{ opacity: 0, transform: "translateY(0.75rem)" }, { opacity: 1, transform: "none" }], {
             duration: REVEAL,
-            delay: t * 0.45,
+            delay: Math.max(0, flight * 0.45 - elapsed),
             easing: EASE_OUT,
           });
-        play(
-          story,
-          [
-            { opacity: 0, transform: "translateY(2rem)" },
-            { opacity: 1, transform: "translateY(0.4rem)", offset: 0.75 },
-            { opacity: 1, transform: "none" },
-          ],
-          { duration: REVEAL_STORY, delay: t * 0.6, easing: STORY_EASE }
-        );
+        // la descrizione nuova si condensa parola per parola, appena il testo è cambiato
+        // (il riquadro torna visibile solo quando c'è già il testo nuovo: vedi sotto)
+        pendingWords.current = {
+          start: flew + flight * WORD_START,
+          titleEnd: flew + flight,
+          dir,
+        };
       });
   }, [shown, state.text, phase]);
+
+  // La descrizione da scorrere: sfuma dal lato in cui c'è altro testo
+  useEffect(() => {
+    const story = article.current?.querySelector<HTMLElement>("[data-story]");
+    if (!story) return;
+    const update = () => {
+      const more: string[] = [];
+      if (story.scrollTop > 2) more.push("above");
+      if (story.scrollTop + story.clientHeight < story.scrollHeight - 2) more.push("below");
+      const value = more.join(" ");
+      if ((story.dataset.more ?? "") !== value) {
+        if (value) story.dataset.more = value;
+        else delete story.dataset.more;
+      }
+    };
+    update();
+    story.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(story);
+    return () => {
+      story.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, [mounted, state.text]);
 
   // Alla chiusura comandano le animazioni di chiusura
   useEffect(() => {
@@ -657,6 +754,7 @@ export default function DetailOverlay() {
           srcAnchor={showcase ? shown.slug : "stage"}
           dst={frame}
           onLaunch={onLaunch}
+          onMorph={onMorph}
           onDepart={onDepart}
           onArrive={onArrive}
           onReturned={onReturned}
@@ -706,7 +804,16 @@ export default function DetailOverlay() {
           </p>
           <div className={styles.story} data-reveal data-story>
             {paragraphs.map((p, i) => (
-              <p key={i}>{p}</p>
+              <p key={i}>
+                {p.split(" ").map((w, j) => (
+                  <span key={j}>
+                    {j > 0 && " "}
+                    <span className={styles.word} data-word>
+                      {w}
+                    </span>
+                  </span>
+                ))}
+              </p>
             ))}
           </div>
 

@@ -1,18 +1,20 @@
 /*
- * Logo da public/brand/Logo.svg (353×232). Il disegno non riempie tutto il riquadro:
- * va da x 1 a 350 e da y 28.84 (cima del ³) a 187.2 (base). Lo spostiamo in modo che la
- * cima e il lato sinistro del disegno cadano esattamente sul margine.
+ * Logo da public/brand/Logo.svg (533×213). Il disegno va da x 0 e da y 0 (cima del ³)
+ * a y 210.58 (linea di base di "10m"): la cima e il lato sinistro cadono esattamente sul
+ * margine.
  *
- * --logo-w = larghezza del riquadro. La parte visibile è alta 158.36/353 della larghezza:
- * su desktop è alta quanto il primo paragrafo del concept (--logo-ink-desktop).
+ * --logo-h = altezza della parte visibile (dalla cima del ³ alla linea di base); la
+ * larghezza del riquadro ne segue: 533/210.58. Su telefono è --logo-ink-mobile, su
+ * desktop quanto il primo paragrafo del concept (--logo-ink-desktop).
  */
 .logo {
-  --logo-w: 4.5rem;
+  --logo-h: var(--logo-ink-mobile);
+  --logo-w: calc(var(--logo-h) * 533 / 210.58);
   --logo-margin: var(--space-m);
   position: fixed;
   z-index: 1;
-  top: calc(var(--logo-margin) - var(--logo-w) * 28.84 / 353);
-  left: calc(var(--logo-margin) - var(--logo-w) * 1 / 353);
+  top: var(--logo-margin);
+  left: var(--logo-margin);
   width: var(--logo-w);
   line-height: 0;
   pointer-events: none;
@@ -26,17 +28,41 @@
   overflow: visible;
 }
 
-/* Il ³ fluttua piano in verticale */
+/*
+ * Il ³ fluttua piano in verticale. Parte da fermo nella sua posizione di disegno e
+ * sale (rise); da lassù comincia l'oscillazione (float), che sale molto e scende
+ * appena sotto la posizione di partenza. Ogni passaggio comincia e finisce da fermo:
+ * nessuno scatto, neanche quando riparte dopo l'ingresso.
+ */
 .cube {
-  animation: float 3.6s ease-in-out infinite alternate;
+  animation:
+    rise 1.8s ease-in-out both,
+    float 3.6s ease-in-out 1.8s infinite alternate;
 }
 
-@keyframes float {
+/* Durante l'ingresso l'animazione non c'è proprio: il ³ sta nella sua posizione,
+   dove arriva quello del contatore. Parte da capo solo a ingresso finito (sparisce
+   data-intro). Metterla in pausa non bastava: se era già partita (per esempio con
+   "Rivedi ingresso") restava ferma più in alto. */
+:global(html[data-intro]) .cube {
+  animation: none;
+}
+
+@keyframes rise {
   from {
     translate: 0 0;
   }
   to {
-    translate: 0 11px; /* unità del disegno (su 232 di altezza) */
+    translate: 0 -22px; /* unità del disegno (su 213 di altezza) */
+  }
+}
+
+@keyframes float {
+  from {
+    translate: 0 -22px;
+  }
+  to {
+    translate: 0 6px;
   }
 }
 
@@ -48,7 +74,7 @@
 
 @media (min-width: 768px) and (orientation: landscape) {
   .logo {
-    --logo-w: calc(var(--logo-ink-desktop) * 353 / 158.36);
+    --logo-h: var(--logo-ink-desktop);
     --logo-margin: 2rem;
   }
 }

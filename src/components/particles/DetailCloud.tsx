@@ -39,6 +39,8 @@ type Props = {
   dst: RefObject<HTMLElement | null>;
   /** Il volo di apertura parte (la forma è pronta): titolo e testi partono con lui. */
   onLaunch?: () => void;
+  /** Cambiando oggetto, il volo verso quello nuovo parte: i testi nuovi si regolano su di lui. */
+  onMorph?: () => void;
   /** Le particelle prendono il posto dell'immagine vera: va nascosta. */
   onDepart: () => void;
   /** Le particelle sono diventate la foto nitida al suo posto: va mostrata l'immagine vera. */
@@ -126,7 +128,7 @@ function squareOf(el: Element | null): Rect | null {
   return r.width > 0 ? { left: r.left, top: r.top, size: r.width } : null;
 }
 
-function Cloud({ object, mode, srcAnchor, dst, onLaunch, onDepart, onArrive, onReturned }: Props) {
+function Cloud({ object, mode, srcAnchor, dst, onLaunch, onMorph, onDepart, onArrive, onReturned }: Props) {
   const invalidate = useThree((s) => s.invalidate);
   const group = useRef<THREE.Group>(null);
   const pointsMat = useRef<THREE.ShaderMaterial>(null);
@@ -150,9 +152,9 @@ function Cloud({ object, mode, srcAnchor, dst, onLaunch, onDepart, onArrive, onR
   });
 
   // Callback sempre aggiornati senza rifare gli effetti
-  const cb = useRef({ onLaunch, onDepart, onArrive, onReturned });
+  const cb = useRef({ onLaunch, onMorph, onDepart, onArrive, onReturned });
   useEffect(() => {
-    cb.current = { onLaunch, onDepart, onArrive, onReturned };
+    cb.current = { onLaunch, onMorph, onDepart, onArrive, onReturned };
   });
 
   const n = particlesFor(object.coverage, particleParams.count, side);
@@ -178,6 +180,7 @@ function Cloud({ object, mode, srcAnchor, dst, onLaunch, onDepart, onArrive, onR
         a.t0 = now();
         a.phase = "morph";
         setLifted(object.slug);
+        cb.current.onMorph?.();
       } else if (a.phase === "hold") {
         a.phase = "idle";
         a.departed = false;

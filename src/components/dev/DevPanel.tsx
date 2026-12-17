@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Leva, button, folder, useControls } from "leva";
 import { breath } from "@/lib/breath";
+import { intro } from "@/lib/intro";
 import {
   DEFAULTS,
   type EffectDefaults,
@@ -42,6 +43,12 @@ type Values = {
   holdWordOffset: number;
   holdWordLag: number;
   holdCircle: [number, number];
+  introEmpty: number;
+  introFill: number;
+  introPause: number;
+  introCompose: number;
+  introSpin: number;
+  introVerbs: number;
 };
 
 function defaultValues(): Values {
@@ -73,6 +80,12 @@ function defaultValues(): Values {
     holdWordOffset: d.holdWordOffset,
     holdWordLag: d.holdWordLag,
     holdCircle: [d.holdCircleMin, d.holdCircleMax],
+    introEmpty: d.introEmpty,
+    introFill: d.introFill,
+    introPause: d.introPause,
+    introCompose: d.introCompose,
+    introSpin: d.introSpin,
+    introVerbs: d.introVerbs,
   };
 }
 
@@ -111,6 +124,12 @@ function toDefaultsSnippet(): string {
     holdWordLag: p.holdWordLag,
     holdCircleMin: p.holdCircleMin,
     holdCircleMax: p.holdCircleMax,
+    introEmpty: p.introEmpty,
+    introFill: p.introFill,
+    introPause: p.introPause,
+    introCompose: p.introCompose,
+    introSpin: p.introSpin,
+    introVerbs: p.introVerbs,
   };
   // Il numero di particelle vale per il tipo di schermo su cui stai provando
   if (isDesktopCount()) out.countDesktop = p.count;
@@ -185,6 +204,18 @@ export default function DevPanel() {
       holdWordLag: { label: "parola: ritardo (s)", value: init.holdWordLag, min: 0, max: 1, step: 0.01 },
       holdCircle: { label: "cerchio: diametro min–max (px)", value: init.holdCircle, min: 4, max: 160, step: 1 },
     }),
+    Ingresso: folder({
+      introEmpty: { label: "vuoto (s)", value: init.introEmpty, min: 0, max: 2, step: 0.05 },
+      introFill: { label: "riempimento (s)", value: init.introFill, min: 0.5, max: 8, step: 0.1 },
+      introPause: { label: "pausa (s)", value: init.introPause, min: 0, max: 2, step: 0.05 },
+      introCompose: { label: "composizione (s)", value: init.introCompose, min: 0.3, max: 4, step: 0.05 },
+      introSpin: { label: "velocità vortice (rad/s)", value: init.introSpin, min: 0, max: 3, step: 0.05 },
+      introVerbs: { label: "verbi nel vortice", value: init.introVerbs, min: 0, max: 10, step: 1 },
+      "Rivedi ingresso": button(() => {
+        // Solo sulla home: da un dettaglio, prima si torna alla gallery
+        if (window.location.pathname === "/") intro.replay();
+      }),
+    }),
     "Ripristina predefiniti": button(() => setRef.current?.(defaultValues())),
     "Copia valori": button(() => copyText(toDefaultsSnippet())),
   }));
@@ -223,6 +254,12 @@ export default function DevPanel() {
       holdWordLag: v.holdWordLag,
       holdCircleMin: v.holdCircle[0],
       holdCircleMax: v.holdCircle[1],
+      introEmpty: v.introEmpty,
+      introFill: v.introFill,
+      introPause: v.introPause,
+      introCompose: v.introCompose,
+      introSpin: v.introSpin,
+      introVerbs: v.introVerbs,
     });
   }, [v]);
 

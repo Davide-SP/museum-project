@@ -110,7 +110,8 @@ export default function HoldToPause() {
       return holdZones().some((z) => touches(self, z));
     };
 
-    const detailOpen = () => root.classList.contains("detail-open");
+    // Dettaglio aperto o ingresso del sito in corso: niente "trattieni"
+    const detailOpen = () => root.classList.contains("detail-open") || root.dataset.intro !== undefined;
     const wordWanted = () => hasMouse && mouseIn && overEmpty && !holding && !detailOpen();
 
     const diameter = (now: number) => {
@@ -226,7 +227,7 @@ export default function HoldToPause() {
       (e.target instanceof Element && e.target.closest("[class*='leva-'], [data-no-hold]") !== null);
 
     const onDown = (e: PointerEvent) => {
-      if (!e.isPrimary || ignored(e)) return;
+      if (!e.isPrimary || ignored(e) || root.dataset.intro !== undefined) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       pointerId = e.pointerId;
       startX = e.clientX;
@@ -280,7 +281,7 @@ export default function HoldToPause() {
 
     // Il dettaglio si apre e si chiude senza che il mouse si muova
     const classes = new MutationObserver(kick);
-    classes.observe(root, { attributes: true, attributeFilter: ["class"] });
+    classes.observe(root, { attributes: true, attributeFilter: ["class", "data-intro"] });
 
     window.addEventListener("pointerdown", onDown, { passive: true });
     window.addEventListener("pointermove", onMove, { passive: true });
