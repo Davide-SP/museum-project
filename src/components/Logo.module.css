@@ -13,7 +13,7 @@
   --logo-margin: var(--space-m);
   position: fixed;
   z-index: 1;
-  top: var(--logo-margin);
+  top: calc(var(--logo-margin) + var(--header-drop));
   left: var(--logo-margin);
   width: var(--logo-w);
   line-height: 0;
@@ -76,5 +76,6 @@
   .logo {
     --logo-h: var(--logo-ink-desktop);
     --logo-margin: 2rem;
+    --header-drop: 0px;
   }
 }

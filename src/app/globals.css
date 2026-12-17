@@ -26,6 +26,9 @@
   --space-xs: 0.5rem;
   --space-s: 1rem;
   --space-m: 1.5rem;
+  /* telefono: logo, concept e contatore scendono un poco, così il ³ che sale non
+     tocca il bordo dello schermo (barra di stato, barra del browser) */
+  --header-drop: 0.75rem;
   --space-l: clamp(2rem, 1.5rem + 2vw, 3.5rem);
   --space-xl: clamp(4rem, 3rem + 4vw, 8rem);
 

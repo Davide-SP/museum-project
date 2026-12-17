@@ -21,6 +21,12 @@
   display: grid;
   /* testata (logo + concept), oggetto, lista */
   grid-template-rows: auto minmax(0, 1fr) var(--list-h);
+  /* tenere premuto ferma il respiro: niente selezione del testo, né la lente che
+     iOS e Android mostrano sopra il dito (la loro pressione lunga arriva verso i
+     500 ms, la nostra a 450: senza questo potevano sovrapporsi) */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 @media (min-width: 768px) and (orientation: landscape) {
@@ -31,7 +37,7 @@
 
 /* Il concept sotto il logo, prima dell'oggetto */
 .header {
-  padding: calc(var(--margin) + var(--logo-h) + var(--space-l)) var(--margin) 0;
+  padding: calc(var(--margin) + var(--header-drop) + var(--logo-h) + var(--space-l)) var(--margin) 0;
 }
 
 /*
@@ -86,7 +92,7 @@
 
 .counter {
   position: absolute;
-  top: var(--margin);
+  top: calc(var(--margin) + var(--header-drop));
   right: var(--margin);
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.75rem;

@@ -3,10 +3,11 @@
  * delle maiuscole (text-box), così il testo si allinea in alto con il logo.
  */
 .concept {
-  width: min(34ch, 100%);
+  /* telefono: tutta la larghezza, stesso margine a destra e a sinistra */
+  width: 100%;
   font-family: var(--font-mono), ui-monospace, monospace;
-  /* telefono 14px; in vetrina 15px (l'altezza del logo è presa da qui: --logo-ink-desktop) */
-  font-size: 0.875rem;
+  /* 15px (in vetrina l'altezza del logo è presa da qui: --logo-ink-desktop) */
+  font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--text);
 }
@@ -26,7 +27,7 @@
   font-family: var(--font-display), serif;
   font-style: italic;
   font-weight: 200;
-  font-size: 1.1875rem;
+  font-size: 1.25rem;
   line-height: 1.3;
 }
 
@@ -34,10 +35,5 @@
 @media (min-width: 768px) and (orientation: landscape) {
   .concept {
     width: min(56ch, 60vw);
-    font-size: 0.9375rem;
-  }
-
-  .question {
-    font-size: 1.25rem;
   }
 }
