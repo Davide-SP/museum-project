@@ -43,11 +43,22 @@ type Values = {
   holdWordOffset: number;
   holdWordLag: number;
   holdCircle: [number, number];
+  cubeDesktop: number;
+  cubeMobile: number;
+  gatherIn: number;
+  gatherOut: number;
+  cubeEdges: number;
+  cubeBounce: number;
+  phraseDelay: number;
+  phrase2Delay: number;
   introEmpty: number;
   introFill: number;
   introPause: number;
   introCompose: number;
   introSpin: number;
+  introSpread: number;
+  introInk: number;
+  introDensity: number;
   introVerbs: number;
 };
 
@@ -80,11 +91,22 @@ function defaultValues(): Values {
     holdWordOffset: d.holdWordOffset,
     holdWordLag: d.holdWordLag,
     holdCircle: [d.holdCircleMin, d.holdCircleMax],
+    cubeDesktop: d.cubeDesktop,
+    cubeMobile: d.cubeMobile,
+    gatherIn: d.gatherIn,
+    gatherOut: d.gatherOut,
+    cubeEdges: d.cubeEdges,
+    cubeBounce: d.cubeBounce,
+    phraseDelay: d.phraseDelay,
+    phrase2Delay: d.phrase2Delay,
     introEmpty: d.introEmpty,
     introFill: d.introFill,
     introPause: d.introPause,
     introCompose: d.introCompose,
     introSpin: d.introSpin,
+    introSpread: d.introSpread,
+    introInk: d.introInk,
+    introDensity: d.introDensity,
     introVerbs: d.introVerbs,
   };
 }
@@ -124,11 +146,22 @@ function toDefaultsSnippet(): string {
     holdWordLag: p.holdWordLag,
     holdCircleMin: p.holdCircleMin,
     holdCircleMax: p.holdCircleMax,
+    cubeDesktop: p.cubeDesktop,
+    cubeMobile: p.cubeMobile,
+    gatherIn: p.gatherIn,
+    gatherOut: p.gatherOut,
+    cubeEdges: p.cubeEdges,
+    cubeBounce: p.cubeBounce,
+    phraseDelay: p.phraseDelay,
+    phrase2Delay: p.phrase2Delay,
     introEmpty: p.introEmpty,
     introFill: p.introFill,
     introPause: p.introPause,
     introCompose: p.introCompose,
     introSpin: p.introSpin,
+    introSpread: p.introSpread,
+    introInk: p.introInk,
+    introDensity: p.introDensity,
     introVerbs: p.introVerbs,
   };
   // Il numero di particelle vale per il tipo di schermo su cui stai provando
@@ -203,6 +236,14 @@ export default function DevPanel() {
       holdWordOffset: { label: "parola: distanza (px)", value: init.holdWordOffset, min: 0, max: 80, step: 1 },
       holdWordLag: { label: "parola: ritardo (s)", value: init.holdWordLag, min: 0, max: 1, step: 0.01 },
       holdCircle: { label: "cerchio: diametro min–max (px)", value: init.holdCircle, min: 4, max: 160, step: 1 },
+      cubeDesktop: { label: "cubo: larghezza desktop", value: init.cubeDesktop, min: 0.1, max: 0.6, step: 0.01 },
+      cubeMobile: { label: "cubo: larghezza mobile", value: init.cubeMobile, min: 0.2, max: 0.9, step: 0.01 },
+      gatherIn: { label: "inspirazione (s)", value: init.gatherIn, min: 0.3, max: 4, step: 0.05 },
+      gatherOut: { label: "espirazione (s)", value: init.gatherOut, min: 0.3, max: 4, step: 0.05 },
+      cubeEdges: { label: "spigoli: particelle per px", value: init.cubeEdges, min: 0, max: 20, step: 0.5 },
+      cubeBounce: { label: "rimbalzo espirazione", value: init.cubeBounce, min: 0, max: 4, step: 0.05 },
+      phraseDelay: { label: "ritardo frase (s)", value: init.phraseDelay, min: 0, max: 8, step: 0.1 },
+      phrase2Delay: { label: "ritardo seconda riga (s)", value: init.phrase2Delay, min: 0, max: 15, step: 0.1 },
     }),
     Ingresso: folder({
       introEmpty: { label: "vuoto (s)", value: init.introEmpty, min: 0, max: 2, step: 0.05 },
@@ -210,6 +251,9 @@ export default function DevPanel() {
       introPause: { label: "pausa (s)", value: init.introPause, min: 0, max: 2, step: 0.05 },
       introCompose: { label: "composizione (s)", value: init.introCompose, min: 0.3, max: 4, step: 0.05 },
       introSpin: { label: "velocità vortice (rad/s)", value: init.introSpin, min: 0, max: 3, step: 0.05 },
+      introSpread: { label: "ampiezza nuvola", value: init.introSpread, min: 0.2, max: 1.2, step: 0.01 },
+      introInk: { label: "opacità nuvola", value: init.introInk, min: 0.05, max: 1, step: 0.01 },
+      introDensity: { label: "densità nuvola", value: init.introDensity, min: 0.05, max: 1, step: 0.01 },
       introVerbs: { label: "verbi nel vortice", value: init.introVerbs, min: 0, max: 10, step: 1 },
       "Rivedi ingresso": button(() => {
         // Solo sulla home: da un dettaglio, prima si torna alla gallery
@@ -254,11 +298,22 @@ export default function DevPanel() {
       holdWordLag: v.holdWordLag,
       holdCircleMin: v.holdCircle[0],
       holdCircleMax: v.holdCircle[1],
+      cubeDesktop: v.cubeDesktop,
+      cubeMobile: v.cubeMobile,
+      gatherIn: v.gatherIn,
+      gatherOut: v.gatherOut,
+      cubeEdges: v.cubeEdges,
+      cubeBounce: v.cubeBounce,
+      phraseDelay: v.phraseDelay,
+      phrase2Delay: v.phrase2Delay,
       introEmpty: v.introEmpty,
       introFill: v.introFill,
       introPause: v.introPause,
       introCompose: v.introCompose,
       introSpin: v.introSpin,
+      introSpread: v.introSpread,
+      introInk: v.introInk,
+      introDensity: v.introDensity,
       introVerbs: v.introVerbs,
     });
   }, [v]);

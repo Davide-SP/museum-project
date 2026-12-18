@@ -7,6 +7,7 @@ import { MAX_COVERAGE, type MuseumObject } from "@/data/objects";
 import { breath } from "@/lib/breath";
 import { cursor } from "@/lib/cursor";
 import { getLifted } from "@/lib/detail";
+import { cubeGeometry, gather } from "@/lib/gather";
 import { intro } from "@/lib/intro";
 import { particleParams, subscribeParticleParams } from "@/lib/particle-params";
 import { particlesFor } from "@/lib/particle-budget";
@@ -38,6 +39,13 @@ type Props = {
    */
   ghost?: boolean;
 };
+
+/**
+ * Tieni premuto: particelle di tutte le nuvole sulla tela, per dare agli spigoli del
+ * cubo la stessa densità (particelle per pixel di linea) su desktop e su telefono.
+ */
+const cubeSlots = new Map<string, number>();
+const totalCubeSlots = () => [...cubeSlots.values()].reduce((a, b) => a + b, 0);
 
 /** Ingresso su telefono: quota di particelle degli oggetti "fantasma". */
 const GHOST_SHARE = 0.25;
@@ -226,6 +234,17 @@ export default function ObjectCloud({ anchor, object, morph = false, preload, gh
 
   useEffect(() => () => field.dispose(), [field]);
 
+  // Conta per gli spigoli del cubo (i fantasmi dell'ingresso no)
+  // (le particelle visibili: in sfoglia i posti in più restano trasparenti)
+  const cubeSlotCount = ghost || !view ? 0 : n;
+  useEffect(() => {
+    if (!cubeSlotCount) return;
+    cubeSlots.set(anchor, cubeSlotCount);
+    return () => {
+      cubeSlots.delete(anchor);
+    };
+  }, [anchor, cubeSlotCount]);
+
   // Valori iniziali; poi useFrame aggiorna esplicitamente entrambi i materiali a ogni frame.
   // (I due materiali NON condividono oggetti uniform: in sviluppo React/R3F possono
   // rimontarli e la foto resterebbe agganciata a una copia mai aggiornata.)
@@ -257,6 +276,15 @@ export default function ObjectCloud({ anchor, object, morph = false, preload, gh
     uIntroAngle: { value: 0 },
     uIntroCenter: { value: new THREE.Vector2() },
     uIntroRadius: { value: new THREE.Vector2(1, 1) },
+    uIntroInk: { value: 1 },
+    uIntroDensity: { value: 1 },
+    uGather: { value: 0 },
+    uGatherBounce: { value: 0 },
+    uBounce: { value: 1 },
+    uCubeCenter: { value: new THREE.Vector2() },
+    uCubeR: { value: 1 },
+    uCubeEdges: { value: 0.3 },
+    uGatherTime: { value: 0 },
   }));
   const [photoUniforms] = useState(() => ({
     uPhoto: { value: 0 },
@@ -307,7 +335,9 @@ export default function ObjectCloud({ anchor, object, morph = false, preload, gh
     // Si anima solo ciò che è sullo schermo (o appena fuori); nell'ingresso tutto, perché
     // le particelle girano attorno al centro dello schermo
     const inIntro = intro.active;
-    const onScreen = S > 0 && (inIntro || (cy + margin > 0 && cy - margin < size.height));
+    // Tieni premuto: tutte le nuvole volano al cubo, anche quelle fuori schermo
+    const gathering = gather.active && !inIntro;
+    const onScreen = S > 0 && (inIntro || gathering || (cy + margin > 0 && cy - margin < size.height));
     // I fantasmi dell'ingresso cadono nel riquadro sfumando
     const ghostAlpha = ghost ? 1 - Math.min(1, Math.max(0, (intro.compose - 0.25) / 0.45)) : 1;
     g.visible = onScreen && alpha.current > 0 && ghostAlpha > 0;
@@ -344,6 +374,13 @@ export default function ObjectCloud({ anchor, object, morph = false, preload, gh
     // Nell'ingresso la foto nitida torna solo alla fine; i fantasmi non ce l'hanno mai
     if (inIntro) photoHide = Math.max(photoHide, 1 - intro.photo);
     if (ghost) photoHide = 1;
+    // Tieni premuto: la foto svanisce subito e torna quando le particelle sono a casa
+    const sinceSettled = (performance.now() - gather.settledAt) / 1000;
+    if (gathering) photoHide = 1;
+    else if (sinceSettled < PHOTO_RETURN) {
+      photoHide = Math.max(photoHide, 1 - sinceSettled / PHOTO_RETURN);
+      invalidate();
+    }
 
     const value = breath.value;
     const photoOn = p.photo ? 1 : 0;
@@ -382,10 +419,27 @@ export default function ObjectCloud({ anchor, object, morph = false, preload, gh
       u.uIntro.value = intro.compose;
       u.uIntroFill.value = intro.fill;
       u.uIntroAngle.value = intro.angle;
+      u.uIntroInk.value = p.introInk;
+      u.uIntroDensity.value = p.introDensity;
       // centro dello schermo e raggi del vortice, nelle unità locali di questa nuvola
       // (y verso l'alto)
       u.uIntroCenter.value.set((size.width / 2 - cx) / sideLocal, (cy - size.height / 2) / sideLocal);
-      u.uIntroRadius.value.set((size.width * 0.62) / sideLocal, (size.height * 0.6) / sideLocal);
+      // introSpread: 1 = la nuvola arriva quasi ai bordi dello schermo; più basso, più
+      // raccolta attorno al contatore (come l'aria nel cubo del "tieni premuto")
+      const spread = p.introSpread;
+      u.uIntroRadius.value.set((size.width * 0.62 * spread) / sideLocal, (size.height * 0.6 * spread) / sideLocal);
+    }
+    u.uGather.value = gathering ? gather.value : 0;
+    if (gathering) {
+      const cube = cubeGeometry();
+      u.uGatherBounce.value = gather.bounce ? 1 : 0;
+      u.uBounce.value = p.cubeBounce;
+      // Quota sugli spigoli: cubeEdges particelle per pixel lungo i nove spigoli
+      // (ognuno lungo quanto il raggio dell'esagono), divise fra tutte le nuvole
+      u.uCubeEdges.value = Math.min(1, (p.cubeEdges * 9 * cube.r) / Math.max(1, totalCubeSlots()));
+      u.uCubeR.value = cube.r / sideLocal;
+      u.uGatherTime.value = gather.held();
+      u.uCubeCenter.value.set((cube.x - cx) / sideLocal, (cy - cube.y) / sideLocal);
     }
   });
 

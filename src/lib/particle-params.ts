@@ -39,11 +39,22 @@ export const DEFAULTS = {
   holdWordLag: 0.12, // s: ritardo con cui la parola segue il cursore
   holdCircleMin: 24, // px: diametro del cerchio a fine espirazione
   holdCircleMax: 56, // px: diametro del cerchio a polmoni pieni
+  cubeDesktop: 0.3, // tieni premuto: larghezza del cubo, frazione della larghezza dello schermo
+  cubeMobile: 0.6,
+  gatherIn: 1.2, // s: inspirazione, le particelle volano al cubo
+  gatherOut: 1.4, // s: espirazione, tornano ai loro oggetti
+  cubeEdges: 0, // spigoli: particelle per pixel di linea (il resto è pulviscolo nel volume)
+  cubeBounce: 1.2, // quanto le particelle vanno oltre la loro casa prima di tornare
+  phraseDelay: 0, // s di pressione prima della frase (0: insieme al logo, a cubo completo)
+  phrase2Delay: 3, // s di pressione prima della seconda riga
   introEmpty: 0.3, // s: ingresso, solo lo sfondo
   introFill: 2.7, // s: ingresso, il contatore sale e il vortice si riempie
   introPause: 0.6, // s: ingresso, il vortice rallenta fino a fermarsi
   introCompose: 2.2, // s: ingresso, tutto vola al suo posto
   introSpin: 0.6, // rad/s: velocità del vortice (i verbi girano più lenti)
+  introSpread: 0.65, // ampiezza della nuvola d'ingresso (1 = quasi ai bordi dello schermo)
+  introInk: 0.75, // opacità massima delle particelle nel vortice (poi variano, e verso il bordo sfumano)
+  introDensity: 0.55, // quota delle particelle visibili nel vortice (le altre compaiono volando a casa)
   introVerbs: 10, // verbi nel vortice (al massimo i dieci titoli)
 };
 
@@ -89,11 +100,22 @@ export type ParticleParams = {
   holdWordLag: number;
   holdCircleMin: number;
   holdCircleMax: number;
+  cubeDesktop: number;
+  cubeMobile: number;
+  gatherIn: number;
+  gatherOut: number;
+  cubeEdges: number;
+  cubeBounce: number;
+  phraseDelay: number;
+  phrase2Delay: number;
   introEmpty: number;
   introFill: number;
   introPause: number;
   introCompose: number;
   introSpin: number;
+  introSpread: number;
+  introInk: number;
+  introDensity: number;
   introVerbs: number;
 };
 
@@ -127,11 +149,22 @@ export function defaultParticleParams(): ParticleParams {
     holdWordLag: d.holdWordLag,
     holdCircleMin: d.holdCircleMin,
     holdCircleMax: d.holdCircleMax,
+    cubeDesktop: d.cubeDesktop,
+    cubeMobile: d.cubeMobile,
+    gatherIn: d.gatherIn,
+    gatherOut: d.gatherOut,
+    cubeEdges: d.cubeEdges,
+    cubeBounce: d.cubeBounce,
+    phraseDelay: d.phraseDelay,
+    phrase2Delay: d.phrase2Delay,
     introEmpty: d.introEmpty,
     introFill: d.introFill,
     introPause: d.introPause,
     introCompose: d.introCompose,
     introSpin: d.introSpin,
+    introSpread: d.introSpread,
+    introInk: d.introInk,
+    introDensity: d.introDensity,
     introVerbs: d.introVerbs,
   };
 }

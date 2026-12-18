@@ -26,9 +26,48 @@
   color: var(--text-secondary);
 }
 
-.indicator {
+/* Pausa: un cerchio sottile con due barrette (in movimento) o un triangolo (fermo).
+   L'area di tocco è più grande del cerchio. */
+.pause {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
   width: 0.75rem;
   height: 0.75rem;
   border: var(--hairline) solid var(--text);
   border-radius: 50%;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pause::before {
+  content: "";
+  position: absolute;
+  inset: -0.875rem;
+}
+
+.pause:focus-visible {
+  outline: var(--hairline) solid var(--text);
+  outline-offset: 0.25rem;
+}
+
+.glyph {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 0.25rem;
+  height: 0.3rem;
+  border-inline: 1px solid var(--text);
+}
+
+.pause[data-paused="true"] .glyph {
+  width: 0;
+  height: 0;
+  margin-left: 0.04rem;
+  border: none;
+  border-left: 0.22rem solid var(--text);
+  border-top: 0.15rem solid transparent;
+  border-bottom: 0.15rem solid transparent;
 }

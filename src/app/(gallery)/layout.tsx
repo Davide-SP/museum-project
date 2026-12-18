@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Browse from "@/components/Browse";
 import Grain from "@/components/Grain";
 import HoldToPause from "@/components/HoldToPause";
-import Logo from "@/components/Logo";
+import Logo, { LogoMark } from "@/components/Logo";
+import holdStyles from "@/components/HoldToPause.module.css";
 import Showcase from "@/components/Showcase";
 import HoldHint from "@/components/header/HoldHint";
 import DetailOverlay from "@/components/detail/DetailOverlay";
@@ -30,7 +31,7 @@ export default function GalleryLayout({ children, modal }: LayoutProps<"/">) {
       <Showcase />
       <Browse />
       <HoldHint />
-      <HoldToPause />
+      <HoldToPause mark={<LogoMark className={holdStyles.mark} />} />
       <Intro />
       <Suspense fallback={null}>
         <DetailOverlay />

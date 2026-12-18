@@ -7,6 +7,7 @@ import { useActiveObject } from "@/lib/active-object";
 import { breath } from "@/lib/breath";
 import { subscribeCursor } from "@/lib/cursor";
 import { subscribeLifted } from "@/lib/detail";
+import { gather } from "@/lib/gather";
 import { intro } from "@/lib/intro";
 import { useShowcaseLayout } from "@/lib/layout";
 import { usePrefersReducedMotion } from "@/lib/motion";
@@ -31,6 +32,8 @@ function Invalidator() {
     const unsubLift = subscribeLifted(() => invalidate());
     // L'ingresso ha il suo orologio (il respiro è fermo finché non finisce)
     const unsubIntro = intro.subscribe(() => invalidate());
+    // Tieni premuto: il cubo ha il suo orologio (la gallery può essere in pausa)
+    const unsubGather = gather.subscribe(() => invalidate());
     window.addEventListener("scroll", invalidate as () => void, opts);
     window.addEventListener("resize", invalidate as () => void, opts);
     return () => {
@@ -39,6 +42,7 @@ function Invalidator() {
       unsubCursor();
       unsubLift();
       unsubIntro();
+      unsubGather();
       window.removeEventListener("scroll", invalidate as () => void);
       window.removeEventListener("resize", invalidate as () => void);
     };
@@ -82,6 +86,8 @@ export default function ParticleField() {
       dpr={[1, MAX_DPR]}
       frameloop="demand"
       gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
+      // tieni premuto: la tela sale sopra il vetro (globals.css)
+      className="particle-canvas"
       style={{
         position: "fixed",
         top: 0,

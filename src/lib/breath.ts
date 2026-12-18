@@ -14,7 +14,8 @@
 
 import { DEFAULTS } from "./particle-params";
 
-export type PauseReason = "hold" | "hidden" | "detail" | "intro";
+// "user": il pulsante di pausa in basso a destra (l'unico modo di fermare il movimento)
+export type PauseReason = "user" | "hidden" | "detail" | "intro";
 
 type Listener = () => void;
 
@@ -95,6 +96,10 @@ class BreathClock {
 
   get paused(): boolean {
     return this.reasons.size > 0;
+  }
+
+  pausedBy(reason: PauseReason): boolean {
+    return this.reasons.has(reason);
   }
 
   pause(reason: PauseReason) {

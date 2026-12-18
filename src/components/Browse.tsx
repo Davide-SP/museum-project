@@ -66,6 +66,8 @@ export default function Browse() {
     const s = swipe.current;
     swipe.current = null;
     if (!s || s.id !== e.pointerId) return;
+    // Tenuto premuto (il cubo): il dito che si muove non cambia oggetto
+    if (document.documentElement.classList.contains("is-holding")) return;
     const dx = e.clientX - s.x;
     const dy = e.clientY - s.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE) return;
@@ -94,7 +96,8 @@ export default function Browse() {
       <p className={styles.counter} aria-live="polite" data-intro-hide>
         {pad(active + 1)} / {pad(objects.length)}
       </p>
-      <div className={styles.stage}>
+      {/* qui, con il dito, si tiene premuto (HoldToPause) */}
+      <div className={styles.stage} data-hold-area>
         {/* Un tocco sull'oggetto apre la sua pagina di dettaglio; scorrendo cambia oggetto */}
         <DetailLink
           ref={stage}

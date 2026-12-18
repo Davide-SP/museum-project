@@ -16,7 +16,7 @@
 
 import { breath } from "./breath";
 import { particleParams } from "./particle-params";
-import { INTRO_KEY } from "./intro-script";
+import { INTRO_KEY, STILL } from "./intro-script";
 import { prefersReducedMotion } from "./motion";
 
 /** "wait": deciso ma non ancora partito; "run": in corso; "off": gallery normale. */
@@ -26,8 +26,6 @@ type Listener = () => void;
 
 /** Dopo la composizione la foto nitida torna in questo tempo, poi è finita. */
 const PHOTO_RETURN = 0.35;
-/** "Riduci movimento": il contatore sale in un secondo, poi la gallery sfuma dentro. */
-const STILL = { empty: 0.2, fill: 1, pause: 0.25, compose: 0.7 };
 
 const smooth = (x: number) => x * x * (3 - 2 * x);
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -110,7 +108,11 @@ class IntroClock {
     if (this.state !== "wait") return;
     this.still = prefersReducedMotion();
     this.state = "run";
-    this.t = 0;
+    // Il contatore è partito già nell'<head>, prima di React: si riprende da lì
+    const html = document.documentElement;
+    const origin = Number(html.dataset.introT0);
+    delete html.dataset.introT0;
+    this.t = origin > 0 ? Math.max(0, (performance.now() - origin) / 1000) : 0;
     this.angle = 0;
     this.last = null;
     try {
@@ -134,6 +136,7 @@ class IntroClock {
       sessionStorage.setItem(INTRO_KEY, "1");
     } catch {}
     delete document.documentElement.dataset.intro;
+    delete document.documentElement.dataset.introT0;
     breath.resume("intro");
     this.emit();
   }

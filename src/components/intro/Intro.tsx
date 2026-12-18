@@ -101,8 +101,11 @@ export default function Intro() {
     const digits = num.current;
     const baseline = mark.current;
     if (!on || !root || !box || !digits || !baseline) return;
+    // Il contatore è già nell'HTML (e sta già contando): da qui lo guida l'orologio.
+    // Pulito da un eventuale ingresso precedente (Rivedi ingresso).
+    box.style.opacity = "";
+    box.style.transform = "";
 
-    let cancelled = false;
     const html = document.documentElement;
     const logo = document.querySelector<HTMLElement>("[data-intro-logo]");
     const W = window.innerWidth;
@@ -122,7 +125,7 @@ export default function Intro() {
       el.textContent = o.verbo;
       el.setAttribute("aria-hidden", "true");
       root.appendChild(el);
-      const size = lerp(16, 46, r() ** 1.4) * unit;
+      const size = lerp(20, 46, r() ** 1.4) * unit;
       words.push({
         el,
         primary,
@@ -134,9 +137,9 @@ export default function Intro() {
         appear: lerp(0.02, 0.8, r()),
         delay: r(),
         scale: size, // in px per ora: diventa un rapporto quando si conosce la misura finale
-        // nitide: appena un velo sulle più grandi, perché restino sullo sfondo
-        opacity: lerp(0.4, 0.7, r()),
-        blur: lerp(0, 0.35, r()),
+        // scure e nitide: si leggono sopra l'aria delle particelle
+        opacity: lerp(0.85, 1, r()),
+        blur: 0,
         w: 0,
         h: 0,
         target: null,
@@ -298,7 +301,6 @@ export default function Intro() {
         return;
       }
       if (intro.state !== "run") return;
-      const { empty } = intro.timing;
       const still = intro.still;
       const compose = intro.compose;
 
@@ -309,7 +311,6 @@ export default function Intro() {
         digits.toggleAttribute("data-full", text === "10");
         lastText = text;
       }
-      const shown = smooth((intro.t - empty) / 0.3);
 
       if (compose > 0 && !composing) {
         composing = true;
@@ -319,7 +320,7 @@ export default function Intro() {
       }
 
       if (still) {
-        box.style.opacity = String(shown * (1 - smooth(compose / 0.6)));
+        box.style.opacity = compose > 0 ? String(1 - smooth(compose / 0.6)) : "";
         return;
       }
 
@@ -340,7 +341,7 @@ export default function Intro() {
           logo.style.opacity = String(swap);
         }
       } else {
-        box.style.opacity = String(shown);
+        box.style.opacity = "";
       }
 
       // Parole
@@ -398,19 +399,8 @@ export default function Intro() {
 
     const unsub = intro.subscribe(frame);
 
-    // Parte quando il font del contatore è pronto (al massimo dopo un attimo)
-    if (intro.state === "wait") {
-      const family = getComputedStyle(digits).fontFamily;
-      const fonts = Promise.all([
-        document.fonts.load(`200 100px ${family}`),
-        document.fonts.load(`400 100px ${family}`, "3"),
-      ]);
-      Promise.race([fonts, new Promise((r) => setTimeout(r, 800))])
-        .catch(() => undefined)
-        .then(() => {
-          if (!cancelled) intro.start();
-        });
-    }
+    // Parte subito: il contatore sta già contando dall'<head>, si prosegue da lì
+    if (intro.state === "wait") intro.start();
 
     // Un clic, un tocco o un tasto: gallery composta subito. Il clic che salta non
     // deve anche aprire un oggetto.
@@ -431,7 +421,6 @@ export default function Intro() {
     window.addEventListener("keydown", skip, true);
 
     return () => {
-      cancelled = true;
       unsub();
       window.removeEventListener("pointerdown", skip, true);
       window.removeEventListener("keydown", skip, true);
@@ -440,12 +429,14 @@ export default function Intro() {
     };
   }, [on]);
 
-  if (!on) return null;
+  // Sempre nell'HTML (visibile solo con data-intro, vedi Intro.module.css): così
+  // «0,0 m³» c'è dal primo disegno, prima che arrivino React e Three.js.
   return (
     <div ref={layer} className={styles.layer} aria-hidden>
       <div ref={counter} className={styles.counter}>
         <span ref={mark} className={styles.mark} />
-        <span ref={num} className={styles.num}>
+        {/* il testo lo aggiorna lo script dell'<head> già prima di React */}
+        <span ref={num} className={styles.num} data-intro-num suppressHydrationWarning>
           0,0
         </span>
         <span className={styles.unit}>m</span>

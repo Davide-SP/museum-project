@@ -1,10 +1,41 @@
-/* Sopra la gallery, sotto il dettaglio (che sta nel top layer) */
+/*
+ * Strati, dal basso: testi della home (1), vetro (2), tela delle particelle mentre si
+ * tiene premuto (3, globals.css), cerchio e scritte (4). Il dettaglio sta sopra a tutto
+ * (top layer).
+ */
 .layer {
   position: fixed;
   inset: 0;
-  z-index: 2;
+  z-index: 4;
   pointer-events: none;
   user-select: none;
+}
+
+/* Vetro appannato come nel dettaglio (--glass-opacity, --glass-blur dal pannello):
+   compare con l'inspirazione e se ne va con l'espirazione */
+.glass {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  background: rgb(241 242 243 / var(--glass-opacity, 0.75));
+  -webkit-backdrop-filter: blur(var(--glass-blur, 28px));
+  backdrop-filter: blur(var(--glass-blur, 28px));
+  pointer-events: none;
+  transition: opacity var(--exhale, 1.4s) ease;
+}
+
+:global(html.is-gathering) .glass {
+  opacity: 1;
+  transition-duration: 0.6s;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .word,
@@ -55,6 +86,7 @@
   border-radius: 50%;
 }
 
+/* Accanto al cerchio: i secondi trattenuti */
 .count {
   position: absolute;
   top: 0;
@@ -65,4 +97,97 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   color: var(--text);
+}
+
+/* Sotto il cubo: "10 m³" e, dopo, la frase, centrati sul punto (0,0) */
+.caption {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.35s ease-in;
+}
+
+.caption[data-visible="true"] {
+  opacity: 1;
+  transition: opacity 0.6s ease-out;
+}
+
+/* Il logo piccolo sopra la frase */
+.mark {
+  display: block;
+  width: 3rem;
+  height: auto;
+  color: var(--text);
+}
+
+.phrases {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* Entrano sfumando: da sfocate e appena più in basso, come le parole del concept */
+.phrase {
+  font-family: var(--font-display), serif;
+  font-style: italic;
+  font-weight: 200;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  color: var(--text);
+  opacity: 0;
+  filter: blur(6px);
+  translate: 0 0.3em;
+  transition:
+    opacity 0.35s ease-in,
+    filter 0.35s ease-in,
+    translate 0.35s ease-in;
+}
+
+.phrase[data-visible="true"] {
+  opacity: 1;
+  filter: none;
+  translate: none;
+  transition:
+    opacity 1.2s ease-out,
+    filter 1.2s cubic-bezier(0.22, 1, 0.36, 1),
+    translate 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phrase,
+  .phrase[data-visible="true"] {
+    filter: none;
+    translate: none;
+  }
+}
+
+/* Solo con "riduci movimento": il cubo a linea sottile */
+.lineCube {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.lineCube path {
+  vector-effect: non-scaling-stroke;
+}
+
+.lineCube[data-visible="true"] {
+  opacity: 1;
 }

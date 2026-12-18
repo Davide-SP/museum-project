@@ -47,3 +47,17 @@ export default function Logo() {
     </h1>
   );
 }
+
+/**
+ * Il logo piccolo e fermo (niente ³ che fluttua), per i posti in cui fa da firma:
+ * sotto il cubo del "tieni premuto". Larghezza dal CSS di chi lo usa.
+ */
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox={logo.viewBox} role="img" aria-label="10m³">
+      {logo.paths.map((p, i) => (
+        <path key={i} d={p.d} fill={p.fill} />
+      ))}
+    </svg>
+  );
+}

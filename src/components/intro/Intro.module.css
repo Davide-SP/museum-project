@@ -6,6 +6,12 @@
   pointer-events: none;
   overflow: hidden;
   contain: strict;
+  display: none;
+}
+
+/* Sempre nell'HTML; c'è solo durante l'ingresso (data-intro lo mette lo script dell'<head>) */
+:global(html[data-intro]) .layer {
+  display: block;
 }
 
 .counter {
@@ -20,7 +26,6 @@
   line-height: 1;
   white-space: nowrap;
   color: var(--text);
-  opacity: 0;
   transform-origin: 0 0;
   will-change: transform, opacity;
 }

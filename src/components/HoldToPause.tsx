@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { breath } from "@/lib/breath";
-import { holdDelay } from "@/lib/hold";
+import { type ReactNode, useEffect, useRef } from "react";
+import { cubeGeometry, gather } from "@/lib/gather";
+import { HOLD_DELAY } from "@/lib/hold";
 import { prefersReducedMotion } from "@/lib/motion";
 import { particleParams } from "@/lib/particle-params";
 import styles from "./HoldToPause.module.css";
@@ -56,8 +56,11 @@ function holdZones(): Box[] {
 const touches = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 /**
- * Tenere premuto (più di 250 ms col mouse, 450 ms con il dito fermo) ferma il respiro
- * nello stato esatto in cui si trova; rilasciando riparte da lì.
+ * Tenere premuto (più di 250 ms, con il mouse in un'area vuota o con il dito fermo
+ * sull'oggetto) fa inspirare il museo: tutta la sua aria forma un cubo al centro dello
+ * schermo (src/lib/gather.ts), sotto il cubo il tempo trattenuto e poi la frase.
+ * Rilasciando l'aria torna agli oggetti. La gallery intanto continua a respirare: per
+ * fermarla c'è il pulsante di pausa (PauseButton).
  *
  * Con il mouse, nelle aree vuote della gallery, sotto il cursore compare la parola
  * "trattieni". Non compare nell'area attorno a ogni oggetto e alla sua etichetta (né
@@ -65,22 +68,31 @@ const touches = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.to
  * (o sotto il dito), un cerchio sottile continua a respirare con la stessa curva
  * dell'orologio mentre la gallery è ferma; accanto, i secondi trattenuti.
  */
-export default function HoldToPause() {
+export default function HoldToPause({ mark }: { mark?: ReactNode }) {
   const wordRef = useRef<HTMLSpanElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
   const circleRef = useRef<HTMLSpanElement>(null);
-  const countRef = useRef<HTMLSpanElement>(null);
+  const captionRef = useRef<HTMLDivElement>(null);
+  const timeRef = useRef<HTMLSpanElement>(null);
+  const phraseRef = useRef<HTMLParagraphElement>(null);
+  const phrase2Ref = useRef<HTMLParagraphElement>(null);
+  const lineCubeRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
     const root = document.documentElement;
     const word = wordRef.current!;
     const ring = ringRef.current!;
     const circle = circleRef.current!;
-    const count = countRef.current!;
+    const caption = captionRef.current!;
+    const time = timeRef.current!;
+    const phrase = phraseRef.current!;
+    const phrase2 = phrase2Ref.current!;
+    const lineCube = lineCubeRef.current!;
     const hasMouse = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
     let holding = false;
     let timer = 0;
+    let exhaleTimer = 0;
     let pointerId = -1;
     let startX = 0;
     let startY = 0;
@@ -99,8 +111,6 @@ export default function HoldToPause() {
     let ringY = 0;
     let ringShown = false;
     let lift = 0; // 0 col mouse, TOUCH_LIFT con il dito
-    let heldSince = 0;
-    let cycleAtStart = 0;
     let lastSecond = -1;
     let releaseAnim: Animation | null = null;
 
@@ -124,8 +134,7 @@ export default function HoldToPause() {
       const min = Math.min(p.holdCircleMin, p.holdCircleMax);
       const max = Math.max(p.holdCircleMin, p.holdCircleMax);
       if (prefersReducedMotion()) return (min + max) / 2;
-      const cycle = cycleAtStart + (now - heldSince) / 1000 / breath.period;
-      return min + (max - min) * breath.valueAt(cycle);
+      return min + (max - min) * gather.pulse(now);
     };
 
     const drawRing = (now: number) => {
@@ -133,15 +142,32 @@ export default function HoldToPause() {
       circle.style.width = circle.style.height = `${d}px`;
       const y = lift ? Math.max(ringY - lift, EDGE) : ringY;
       ring.style.transform = `translate3d(${ringX}px, ${y}px, 0)`;
-      // i secondi a destra del cerchio; a sinistra se a destra uscirebbero dallo schermo
+      // "trattenuto N s" accanto al cerchio, che si allarga e si stringe col respiro;
+      // a sinistra se a destra uscirebbe dallo schermo
       const gap = d / 2 + 8;
-      const right = ringX + gap + count.offsetWidth <= window.innerWidth - 8;
-      count.style.transform = right ? `translate(${gap}px, -50%)` : `translate(calc(-100% - ${gap}px), -50%)`;
-      const s = Math.floor((now - heldSince) / 1000);
+      const right = ringX + gap + time.offsetWidth <= window.innerWidth - 8;
+      time.style.transform = right ? `translate(${gap}px, -50%)` : `translate(calc(-100% - ${gap}px), -50%)`;
+      const s = Math.floor(gather.held(now));
       if (s !== lastSecond) {
         lastSecond = s;
-        count.textContent = `${s} s`;
+        time.textContent = `trattenuto ${s} s`;
       }
+    };
+
+    // Sotto il cubo: il logo quando è completo, poi la frase
+    const drawCaption = (now: number) => {
+      const reduced = prefersReducedMotion();
+      const done = gather.pressing && (gather.complete || reduced);
+      const cube = cubeGeometry();
+      caption.style.transform = `translate3d(${cube.x}px, ${cube.y + cube.r + 24}px, 0) translateX(-50%)`;
+      caption.dataset.visible = String(done);
+      phrase.dataset.visible = String(done && gather.held(now) >= particleParams.phraseDelay);
+      phrase2.dataset.visible = String(done && gather.held(now) >= particleParams.phrase2Delay);
+      // Con "riduci movimento" niente voli: un cubo disegnato a linea
+      const r = cube.r;
+      lineCube.style.transform = `translate3d(${cube.x - r}px, ${cube.y - r}px, 0)`;
+      lineCube.style.width = lineCube.style.height = `${2 * r}px`;
+      lineCube.dataset.visible = String(reduced && gather.pressing);
     };
 
     const frame = (now: number) => {
@@ -167,8 +193,10 @@ export default function HoldToPause() {
       word.dataset.visible = String(wanted);
 
       if (ringShown) drawRing(now);
+      const gathering = gather.active;
+      if (gathering || caption.dataset.visible === "true" || lineCube.dataset.visible === "true") drawCaption(now);
 
-      if (moving || ringShown) raf = requestAnimationFrame(frame);
+      if (moving || ringShown || gathering) raf = requestAnimationFrame(frame);
       else lastFrame = 0;
     };
 
@@ -181,11 +209,9 @@ export default function HoldToPause() {
       releaseAnim = null;
       ringX = x;
       ringY = y;
-      heldSince = performance.now();
-      cycleAtStart = breath.cycle;
       lastSecond = -1;
       ringShown = true;
-      drawRing(heldSince);
+      drawRing(performance.now());
       ring.dataset.visible = "true";
       if (!prefersReducedMotion())
         circle.animate([{ transform: "scale(0.6)" }, { transform: "none" }], {
@@ -211,9 +237,13 @@ export default function HoldToPause() {
       timer = 0;
       if (holding) return;
       holding = true;
-      root.classList.add("is-holding");
+      clearTimeout(exhaleTimer);
+      root.classList.remove("is-exhaling");
+      root.style.setProperty("--glass-opacity", String(particleParams.glassOpacity));
+      root.style.setProperty("--glass-blur", `${particleParams.glassBlur}px`);
+      root.classList.add("is-holding", "is-gathering");
       window.getSelection()?.removeAllRanges();
-      breath.pause("hold");
+      gather.press();
       showRing(startX, startY);
     };
 
@@ -223,8 +253,12 @@ export default function HoldToPause() {
       pointerId = -1;
       if (!holding) return;
       holding = false;
-      root.classList.remove("is-holding");
-      breath.resume("hold");
+      const out = particleParams.gatherOut;
+      root.style.setProperty("--exhale", `${out}s`);
+      root.classList.add("is-exhaling");
+      root.classList.remove("is-holding", "is-gathering");
+      exhaleTimer = window.setTimeout(() => root.classList.remove("is-exhaling"), out * 1000);
+      gather.release();
       hideRing();
       kick();
     };
@@ -235,15 +269,30 @@ export default function HoldToPause() {
       detailOpen() ||
       (e.target instanceof Element && e.target.closest("[class*='leva-'], [data-no-hold]") !== null);
 
+    // Dove si può tenere premuto: col mouse nelle aree vuote (dove compare "trattieni");
+    // con il dito sull'area dell'oggetto, se la pagina ne ha una (sfoglia), altrimenti
+    // nelle aree vuote
+    const canHold = (e: PointerEvent) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (e.pointerType !== "mouse") {
+        const area = document.querySelector("[data-hold-area]");
+        if (area && area.getClientRects().length > 0) return target?.closest("[data-hold-area]") != null;
+      }
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+      return target?.closest(NOT_EMPTY) == null && !nearObject();
+    };
+
     const onDown = (e: PointerEvent) => {
       if (!e.isPrimary || ignored(e) || root.dataset.intro !== undefined) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (!canHold(e)) return;
       pointerId = e.pointerId;
       lift = e.pointerType === "mouse" ? 0 : TOUCH_LIFT;
       startX = e.clientX;
       startY = e.clientY;
       clearTimeout(timer);
-      timer = window.setTimeout(begin, holdDelay(e.pointerType));
+      timer = window.setTimeout(begin, HOLD_DELAY);
     };
 
     const onMove = (e: PointerEvent) => {
@@ -302,6 +351,7 @@ export default function HoldToPause() {
     window.addEventListener("contextmenu", onContextMenu);
     return () => {
       end();
+      clearTimeout(exhaleTimer);
       cancelAnimationFrame(raf);
       classes.disconnect();
       window.removeEventListener("pointerdown", onDown);
@@ -315,14 +365,34 @@ export default function HoldToPause() {
   }, []);
 
   return (
+    <>
+    {/* Tieni premuto: lo stesso vetro appannato del dettaglio, fra la home e il cubo */}
+    <div className={styles.glass} aria-hidden />
     <div className={styles.layer} aria-hidden>
       <span ref={wordRef} className={styles.word} data-visible="false">
         trattieni
       </span>
       <div ref={ringRef} className={styles.ring} data-visible="false">
         <span ref={circleRef} className={styles.circle} />
-        <span ref={countRef} className={styles.count} />
+        <span ref={timeRef} className={styles.count} />
+      </div>
+      {/* "riduci movimento": il cubo disegnato a linea sottile (esagono di raggio 1) */}
+      <svg ref={lineCubeRef} className={styles.lineCube} viewBox="-1.02 -1.02 2.04 2.04" data-visible="false">
+        <path d="M0 -1 L-0.866 -0.5 L-0.866 0.5 L0 1 L0.866 0.5 L0.866 -0.5 Z M0 0 L-0.866 -0.5 M0 0 L0 1 M0 0 L0.866 -0.5" />
+      </svg>
+      <div ref={captionRef} className={styles.caption} data-visible="false">
+        {/* il logo piccolo, fermo (arriva dal layout: lo disegna il server) */}
+        {mark}
+        <div className={styles.phrases}>
+          <p ref={phraseRef} className={styles.phrase} data-visible="false">
+            Tutta l&apos;aria del museo.
+          </p>
+          <p ref={phrase2Ref} className={styles.phrase} data-visible="false">
+            La stessa che respiri in un giorno.
+          </p>
+        </div>
       </div>
     </div>
+    </>
   );
 }

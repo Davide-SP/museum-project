@@ -96,6 +96,38 @@ html.is-holding * {
   -webkit-touch-callout: none;
 }
 
+/*
+ * Tieni premuto (il museo inspira): verbi, numeri, logo e testi scendono al 10%;
+ * al rilascio tornano con l'espirazione (is-exhaling, per la durata dell'espirazione).
+ * Le transizioni valgono solo qui: l'ingresso muove il logo per conto suo.
+ */
+html.is-exhaling main,
+html.is-exhaling [data-intro-logo],
+html.is-exhaling [data-hold-hint] {
+  transition: opacity var(--exhale, 1.4s) ease;
+}
+
+html.is-gathering main,
+html.is-gathering [data-intro-logo],
+html.is-gathering [data-hold-hint] {
+  opacity: 0.1;
+  transition: opacity 0.6s ease;
+}
+
+/* Tieni premuto: la tela delle particelle (il cubo) sale sopra il vetro appannato
+   (HoldToPause), che copre la home; torna giù a espirazione finita */
+html.is-gathering .particle-canvas,
+html.is-exhaling .particle-canvas {
+  z-index: 3 !important;
+}
+
+/* "Riduci movimento": niente voli, gli oggetti (foto ferme) sfumano del tutto */
+@media (prefers-reduced-motion: reduce) {
+  html.is-gathering main img {
+    opacity: 0 !important;
+  }
+}
+
 /* Dettaglio aperto: la gallery sotto non scorre */
 html.detail-open,
 html.detail-open body {
@@ -114,6 +146,18 @@ html[data-intro] [data-intro-logo],
 html[data-intro] [data-intro-word],
 html[data-intro] [data-verb] {
   opacity: 0;
+}
+
+/* Il contatore conta già prima che arrivi Three.js: la tela, quando arriva, sfuma
+   dentro invece di comparire di colpo a metà riempimento */
+html[data-intro] .particle-canvas {
+  animation: intro-canvas-in 0.8s ease both;
+}
+
+@keyframes intro-canvas-in {
+  from {
+    opacity: 0;
+  }
 }
 
 html[data-intro="compose"] [data-intro-hide] {
