@@ -59,12 +59,13 @@
   }
 }
 
-/* Pausa/play. Due barrette (in movimento) o un triangolo (fermo).
-   Su telefono solo il simbolo dentro un cerchio sottile, in alto a destra subito dopo
+/* Pausa/play. Due barrette (in movimento) o un triangolo (fermo), sempre dentro un
+   cerchio sottile (.ring).
+   Su telefono solo il cerchio, in alto a destra subito dopo
    il contatore "01 / 10" (centrato sulla sua riga; il contatore gli lascia posto in
    Browse.module.css): lontano da "tieni premuto", così non sembra il punto da tenere
    premuto. Area di tocco di 44 px.
-   In vetrina simbolo e testo, in basso a sinistra sulla riga della scritta. */
+   In vetrina cerchio e testo, in basso a sinistra, centrati sulla riga della scritta. */
 .pause {
   --d: 1.5rem;
   all: unset;
@@ -79,8 +80,6 @@
   box-sizing: border-box;
   width: var(--d);
   height: var(--d);
-  border: var(--hairline) solid currentColor;
-  border-radius: 50%;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.75rem;
   line-height: 1;
@@ -120,11 +119,9 @@
     top: auto;
     right: auto;
     left: 2rem;
-    bottom: 2rem;
+    /* cerchio più alto della riga: centrato su "tieni premuto" a destra */
+    bottom: calc(2rem + (var(--hint-h) - var(--d)) / 2);
     width: auto;
-    height: var(--hint-h);
-    border: none;
-    border-radius: 0;
   }
 
   .pause::before {
@@ -142,6 +139,18 @@
     overflow: visible;
     clip-path: none;
   }
+}
+
+.ring {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--d);
+  height: var(--d);
+  border: var(--hairline) solid currentColor;
+  border-radius: 50%;
 }
 
 .glyph {
