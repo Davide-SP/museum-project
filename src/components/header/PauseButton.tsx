@@ -9,8 +9,9 @@ const pausedByUser = () => breath.pausedBy("user");
 const notPaused = () => false;
 
 /**
- * In basso a sinistra: ferma e fa ripartire il movimento della gallery. In vetrina
- * (desktop) simbolo e testo, su mobile solo il simbolo. Il "trattieni" funziona comunque.
+ * Ferma e fa ripartire il movimento della gallery. In vetrina (desktop) simbolo e testo
+ * in basso a sinistra; su telefono solo il simbolo in un cerchio, in alto accanto al
+ * contatore. Il "trattieni" funziona comunque.
  */
 export default function PauseButton() {
   const paused = useSyncExternalStore(subscribe, pausedByUser, notPaused);

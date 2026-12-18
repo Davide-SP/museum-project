@@ -42,17 +42,19 @@
   }
 }
 
-/* Pausa/play in basso a sinistra, sulla riga della scritta a destra e nel suo stile.
-   Due barrette (in movimento) o un triangolo (fermo). Su mobile solo il simbolo dentro
-   un cerchio sottile (centrato in altezza sulle due righe della scritta), con un'area
-   di tocco di 44 px; in vetrina simbolo e testo. */
+/* Pausa/play. Due barrette (in movimento) o un triangolo (fermo).
+   Su telefono solo il simbolo dentro un cerchio sottile, in alto a destra subito dopo
+   il contatore "01 / 10" (centrato sulla sua riga; il contatore gli lascia posto in
+   Browse.module.css): lontano da "tieni premuto", così non sembra il punto da tenere
+   premuto. Area di tocco di 44 px.
+   In vetrina simbolo e testo, in basso a sinistra sulla riga della scritta. */
 .pause {
   --d: 1.5rem;
   all: unset;
   position: fixed;
   z-index: 1;
-  left: var(--space-m);
-  bottom: calc(var(--space-m) + env(safe-area-inset-bottom, 0px) + (var(--hint-h) - var(--d)) / 2);
+  top: calc(var(--space-m) + var(--header-drop) + 0.375rem - var(--d) / 2);
+  right: var(--space-m);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -98,6 +100,8 @@
 
 @media (min-width: 768px) and (orientation: landscape) {
   .pause {
+    top: auto;
+    right: auto;
     left: 2rem;
     bottom: 2rem;
     width: auto;

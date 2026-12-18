@@ -95,7 +95,8 @@
 .counter {
   position: absolute;
   top: calc(var(--margin) + var(--header-drop));
-  right: var(--margin);
+  /* a destra c'è il cerchio pausa/play (1.5rem) e il suo stacco (HoldHint.module.css) */
+  right: calc(var(--margin) + 1.5rem + 0.75rem);
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.75rem;
   line-height: 1;
