@@ -12,8 +12,10 @@
   /* altezza della parte visibile del logo (Logo.module.css) */
   --logo-h: var(--logo-ink-mobile);
   --item-h: 3.25rem;
+  /* respiro tra l'ultimo verbo visibile e "tieni premuto" sotto */
+  --list-gap: 0.75rem;
   /* la lista mostra il verbo attivo e i due successivi */
-  --list-h: calc(var(--item-h) * 3 + var(--hint-h) + var(--margin));
+  --list-h: calc(var(--item-h) * 3 + var(--hint-h) + var(--margin) + var(--list-gap));
   position: relative;
   z-index: 1;
   height: 100svh;
@@ -110,7 +112,7 @@
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
   /* finisce sopra il suggerimento "tieni premuto": niente verbi tagliati sotto di lui */
-  margin-bottom: calc(var(--hint-h) + var(--margin));
+  margin-bottom: calc(var(--hint-h) + var(--margin) + var(--list-gap));
   /* l'ultimo verbo deve poter arrivare in cima (la lista mostra tre verbi) */
   padding-bottom: calc(var(--item-h) * 2);
 }

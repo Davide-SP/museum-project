@@ -44,20 +44,22 @@
 
 /* Pausa/play in basso a sinistra, sulla riga della scritta a destra e nel suo stile.
    Due barrette (in movimento) o un triangolo (fermo). Su mobile solo il simbolo dentro
-   un cerchio sottile, con un'area di tocco di 44 px; in vetrina simbolo e testo. */
+   un cerchio sottile (centrato in altezza sulle due righe della scritta), con un'area
+   di tocco di 44 px; in vetrina simbolo e testo. */
 .pause {
+  --d: 1.5rem;
   all: unset;
   position: fixed;
   z-index: 1;
   left: var(--space-m);
-  bottom: calc(var(--space-m) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--space-m) + env(safe-area-inset-bottom, 0px) + (var(--hint-h) - var(--d)) / 2);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   box-sizing: border-box;
-  width: var(--hint-h);
-  height: var(--hint-h);
+  width: var(--d);
+  height: var(--d);
   border: var(--hairline) solid currentColor;
   border-radius: 50%;
   font-family: var(--font-mono), ui-monospace, monospace;
@@ -99,6 +101,7 @@
     left: 2rem;
     bottom: 2rem;
     width: auto;
+    height: var(--hint-h);
     border: none;
     border-radius: 0;
   }
