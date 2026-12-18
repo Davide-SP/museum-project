@@ -74,6 +74,17 @@ export const pointsVertex = /* glsl */ `
   }
 
   // Vertice k dell'esagono (punta in alto), raggio 1
+  // Ingresso: un campo di flusso morbido e comune a tutte le particelle. Vicine si
+  // muovono insieme, così la nuvola fa scie e addensamenti come fumo (non rumore).
+  vec2 introFlow(vec2 x, float t) {
+    vec2 a = vec2(
+      sin(x.y * 1.9 + t * 0.7 + sin(x.x * 1.3 - t * 0.4) * 1.2),
+      cos(x.x * 1.7 - t * 0.5 + sin(x.y * 1.5 + t * 0.3) * 1.2)
+    );
+    vec2 b = vec2(sin(x.y * 4.1 - t * 0.9 + x.x * 1.7), cos(x.x * 3.7 + t * 1.1 - x.y * 2.3));
+    return a + 0.35 * b;
+  }
+
   vec2 hexV(float k) {
     float a = radians(90.0 + 60.0 * k);
     return vec2(cos(a), sin(a));
@@ -167,8 +178,8 @@ export const pointsVertex = /* glsl */ `
     float introShow = 1.0;
     float introInk = 1.0;
     if (uIntroOn > 0.5) {
-      // Sparse attorno al centro (lì c'è il contatore), ognuna vaga per conto suo con
-      // velocità e direzioni diverse: niente orbite. Appena una leggera deriva comune.
+      // Attorno al centro (lì c'è il contatore), trascinate da un flusso comune che le
+      // raccoglie in scie e le dirada altrove; in più un piccolo vagare di ognuna.
       float h = fract(aRandom.x * 12.9898 + aRandom.y * 78.233);
       float rr = mix(0.28, 1.0, sqrt(fract(aRandom.w * 7.31 + aRandom.z * 3.17)));
       float th = aRandom.x * 6.2831853 + uIntroAngle * 0.15;
@@ -178,8 +189,12 @@ export const pointsVertex = /* glsl */ `
       vec2 wander = vec2(
         sin(t * fq.x + ph.x) + 0.6 * sin(t * fq.z + ph.z),
         cos(t * fq.y + ph.y) + 0.6 * sin(t * fq.w + ph.w)
-      ) * 0.16;
-      vec2 vortex = uIntroCenter + (vec2(cos(th), sin(th)) * rr + wander) * uIntroRadius;
+      ) * 0.05;
+      vec2 q = vec2(cos(th), sin(th)) * rr;
+      float tf = uIntroAngle * 1.2;
+      q += introFlow(q * 1.1, tf) * 0.3;
+      q += introFlow(q * 2.0 + 3.1, tf * 1.4) * 0.12;
+      vec2 vortex = uIntroCenter + (q + wander) * uIntroRadius;
       // Volo verso casa: partenze scaglionate, arrivo dolce
       float c = clamp(uIntro * 1.5 - aRandom.z * 0.5, 0.0, 1.0);
       float ce = c * c * (3.0 - 2.0 * c);

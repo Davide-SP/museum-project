@@ -59,8 +59,8 @@ const touches = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.to
  * Tenere premuto (più di 250 ms, con il mouse in un'area vuota o con il dito fermo
  * sull'oggetto) fa inspirare il museo: tutta la sua aria forma un cubo al centro dello
  * schermo (src/lib/gather.ts), sotto il cubo il tempo trattenuto e poi la frase.
- * Rilasciando l'aria torna agli oggetti. La gallery intanto continua a respirare: per
- * fermarla c'è il pulsante di pausa (PauseButton).
+ * Rilasciando l'aria torna agli oggetti. La gallery intanto continua a respirare: su
+ * desktop la si ferma con il pulsante in basso a sinistra (PauseButton).
  *
  * Con il mouse, nelle aree vuote della gallery, sotto il cursore compare la parola
  * "trattieni". Non compare nell'area attorno a ogni oggetto e alla sua etichetta (né

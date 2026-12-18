@@ -6,6 +6,7 @@ import Logo, { LogoMark } from "@/components/Logo";
 import holdStyles from "@/components/HoldToPause.module.css";
 import Showcase from "@/components/Showcase";
 import HoldHint from "@/components/header/HoldHint";
+import PauseButton from "@/components/header/PauseButton";
 import DetailOverlay from "@/components/detail/DetailOverlay";
 import DevTools from "@/components/dev/DevTools";
 import Intro from "@/components/intro/Intro";
@@ -31,6 +32,7 @@ export default function GalleryLayout({ children, modal }: LayoutProps<"/">) {
       <Showcase />
       <Browse />
       <HoldHint />
+      <PauseButton />
       <HoldToPause mark={<LogoMark className={holdStyles.mark} />} />
       <Intro />
       <Suspense fallback={null}>

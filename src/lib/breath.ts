@@ -14,7 +14,7 @@
 
 import { DEFAULTS } from "./particle-params";
 
-// "user": il pulsante di pausa in basso a destra (l'unico modo di fermare il movimento)
+// "user": il pulsante pausa/play in basso a sinistra (desktop)
 export type PauseReason = "user" | "hidden" | "detail" | "intro";
 
 type Listener = () => void;

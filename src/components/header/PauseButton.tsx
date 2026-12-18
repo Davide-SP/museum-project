@@ -8,7 +8,10 @@ const subscribe = (fn: () => void) => breath.subscribe(fn);
 const pausedByUser = () => breath.pausedBy("user");
 const notPaused = () => false;
 
-/** L'unico modo di fermare il movimento: un clic ferma tutto, un altro clic riparte. */
+/**
+ * In basso a sinistra: ferma e fa ripartire il movimento della gallery. In vetrina
+ * (desktop) simbolo e testo, su mobile solo il simbolo. Il "trattieni" funziona comunque.
+ */
 export default function PauseButton() {
   const paused = useSyncExternalStore(subscribe, pausedByUser, notPaused);
   return (
@@ -17,10 +20,13 @@ export default function PauseButton() {
       className={styles.pause}
       data-paused={paused}
       aria-pressed={paused}
-      aria-label={paused ? "Riprendi il movimento" : "Ferma il movimento"}
+      data-intro-hide
+      data-hold-hint
       onClick={() => (paused ? breath.resume("user") : breath.pause("user"))}
     >
       <span className={styles.glyph} aria-hidden />
+      {/* su mobile c'è solo il simbolo: il testo resta per gli screen reader */}
+      <span className={styles.label}>{paused ? "riprendi l’animazione" : "ferma l’animazione"}</span>
     </button>
   );
 }

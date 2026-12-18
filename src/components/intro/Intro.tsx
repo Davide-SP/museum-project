@@ -111,6 +111,11 @@ export default function Intro() {
     const W = window.innerWidth;
     const H = window.innerHeight;
     const unit = Math.min(W, H) / 900; // misure del poster in proporzione allo schermo
+    // Il giro dei verbi: un'ellisse attorno al centro dello schermo
+    const cx = W / 2;
+    const cy = H / 2;
+    const rx = W * 0.44;
+    const ry = H * 0.4;
     const remPx = parseFloat(getComputedStyle(html).fontSize) || 16;
 
     // ——— Parole del vortice ———
@@ -345,10 +350,6 @@ export default function Intro() {
       }
 
       // Parole
-      const cx = W / 2;
-      const cy = H / 2;
-      const rx = W * 0.44;
-      const ry = H * 0.4;
       for (const w of words) {
         // Girano lenti attorno al contatore, ognuno con il suo passo, e intanto vagano
         const th = w.theta + intro.angle * w.speed;
@@ -401,6 +402,24 @@ export default function Intro() {
 
     // Parte subito: il contatore sta già contando dall'<head>, si prosegue da lì
     if (intro.state === "wait") intro.start();
+
+    // Ogni verbo gira lontano dalla sua etichetta: quando parte la composizione si trova
+    // dall'altra parte del contatore, così il volo verso casa attraversa lo schermo.
+    // Si sa già quanto girerà il vortice fino a lì (a velocità piena fino alla fine del
+    // riempimento, poi rallenta nella pausa: in media metà).
+    if (intro.state === "run" && !intro.still) {
+      const { empty, fill, pause } = intro.timing;
+      const spin = intro.angle + particleParams.introSpin * (Math.max(0, empty + fill - intro.t) + pause * 0.5);
+      for (const w of words) {
+        const label = labelOf(w.slug);
+        if (!label) continue;
+        const rect = label.getBoundingClientRect();
+        const dx = (rect.left + rect.width / 2 - cx) / rx;
+        const dy = (rect.top + rect.height / 2 - cy) / ry;
+        const away = Math.atan2(dy, dx) + Math.PI + (w.delay - 0.5) * 1.2;
+        w.theta = away - spin * w.speed;
+      }
+    }
 
     // Un clic, un tocco o un tasto: gallery composta subito. Il clic che salta non
     // deve anche aprire un oggetto.

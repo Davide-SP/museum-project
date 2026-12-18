@@ -46,7 +46,7 @@ export const DEFAULTS = {
   cubeEdges: 0, // spigoli: particelle per pixel di linea (il resto è pulviscolo nel volume)
   cubeBounce: 1.2, // quanto le particelle vanno oltre la loro casa prima di tornare
   phraseDelay: 0, // s di pressione prima della frase (0: insieme al logo, a cubo completo)
-  phrase2Delay: 3, // s di pressione prima della seconda riga
+  phrase2Delay: 2, // s di pressione prima della seconda riga
   introEmpty: 0.3, // s: ingresso, solo lo sfondo
   introFill: 2.7, // s: ingresso, il contatore sale e il vortice si riempie
   introPause: 0.6, // s: ingresso, il vortice rallenta fino a fermarsi
