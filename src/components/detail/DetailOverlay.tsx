@@ -776,6 +776,7 @@ export default function DetailOverlay() {
                   else images.current.delete(o.slug);
                 }}
                 className={styles.image}
+                draggable={false}
                 src={o.immagine}
                 alt={o === shown ? o.nome : ""}
                 aria-hidden={o !== shown}

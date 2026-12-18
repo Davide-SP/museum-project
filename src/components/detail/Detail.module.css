@@ -105,6 +105,14 @@
   height: 100%;
   object-fit: contain;
   opacity: 0;
+  /* Le foto di tutti gli oggetti sono impilate (si vede solo quella con opacità 1):
+     tenendo premuto o trascinando, il browser prenderebbe quella in cima, cioè un
+     altro oggetto invisibile, e la mostrerebbe nell'anteprima. Non sono toccabili. */
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
 }
 
 .text {
