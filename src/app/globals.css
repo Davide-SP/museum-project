@@ -32,8 +32,9 @@
   --space-l: clamp(2rem, 1.5rem + 2vw, 3.5rem);
   --space-xl: clamp(4rem, 3rem + 4vw, 8rem);
 
-  /* Altezza della riga "tieni premuto per trattenere" in basso a destra */
-  --hint-h: 1rem;
+  /* Altezza di "tieni premuto per trattenere il respiro" in basso a destra: su
+     telefono due righe, in vetrina una (sotto) */
+  --hint-h: 1.75rem;
 
   /* Su desktop il logo è alto quanto il primo paragrafo del concept accanto: dalla cima
      delle maiuscole alla base della terza riga (2 righe da 1.5 × 0.9375rem + la prima) */
@@ -172,5 +173,11 @@ html[data-intro="compose"] [data-intro-hide] {
   html[data-intro="compose"] [data-verb] {
     opacity: 1;
     transition: opacity 0.6s ease;
+  }
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+  :root {
+    --hint-h: 1rem;
   }
 }

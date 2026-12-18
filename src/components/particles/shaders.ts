@@ -182,7 +182,7 @@ export const pointsVertex = /* glsl */ `
       // raccoglie in scie e le dirada altrove; in più un piccolo vagare di ognuna.
       float h = fract(aRandom.x * 12.9898 + aRandom.y * 78.233);
       float rr = mix(0.28, 1.0, sqrt(fract(aRandom.w * 7.31 + aRandom.z * 3.17)));
-      float th = aRandom.x * 6.2831853 + uIntroAngle * 0.15;
+      float th = aRandom.x * 6.2831853 + uIntroAngle * 0.25;
       float t = uIntroAngle * 2.2;
       vec4 fq = vec4(0.6, 0.9, 1.3, 1.7) + 1.4 * fract(aRandom * vec4(17.1, 23.3, 31.7, 41.9));
       vec4 ph = 6.2831853 * fract(aRandom.yzwx * vec4(13.7, 19.3, 7.9, 11.1));
@@ -191,7 +191,7 @@ export const pointsVertex = /* glsl */ `
         cos(t * fq.y + ph.y) + 0.6 * sin(t * fq.w + ph.w)
       ) * 0.05;
       vec2 q = vec2(cos(th), sin(th)) * rr;
-      float tf = uIntroAngle * 1.2;
+      float tf = uIntroAngle * 2.0;
       q += introFlow(q * 1.1, tf) * 0.3;
       q += introFlow(q * 2.0 + 3.1, tf * 1.4) * 0.12;
       vec2 vortex = uIntroCenter + (q + wander) * uIntroRadius;

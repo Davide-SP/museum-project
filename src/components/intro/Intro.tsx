@@ -403,21 +403,44 @@ export default function Intro() {
     // Parte subito: il contatore sta già contando dall'<head>, si prosegue da lì
     if (intro.state === "wait") intro.start();
 
-    // Ogni verbo gira lontano dalla sua etichetta: quando parte la composizione si trova
-    // dall'altra parte del contatore, così il volo verso casa attraversa lo schermo.
-    // Si sa già quanto girerà il vortice fino a lì (a velocità piena fino alla fine del
-    // riempimento, poi rallenta nella pausa: in media metà).
+    // Ogni verbo gira lontano dalla sua etichetta, ma tutti insieme restano sparsi
+    // attorno al contatore (su telefono le etichette sono tutte a sinistra: "dalla parte
+    // opposta" li ammucchierebbe a destra). Il giro è diviso in tanti posti quanti i
+    // verbi; ogni verbo prende, tra i posti liberi, quello più lontano dalla sua
+    // etichetta (prima le coppie più distanti). Il posto vale al momento in cui parte la
+    // composizione: si sa già quanto girerà il vortice fino a lì (a velocità piena fino
+    // alla fine del riempimento, poi rallenta nella pausa: in media metà).
     if (intro.state === "run" && !intro.still) {
       const { empty, fill, pause } = intro.timing;
       const spin = intro.angle + particleParams.introSpin * (Math.max(0, empty + fill - intro.t) + pause * 0.5);
-      for (const w of words) {
+      const n = words.length;
+      const offset = r() * Math.PI * 2;
+      const slots = Array.from({ length: n }, (_, k) => offset + (k / n) * Math.PI * 2);
+      const homes = words.map((w) => {
         const label = labelOf(w.slug);
-        if (!label) continue;
+        if (!label) return null;
         const rect = label.getBoundingClientRect();
-        const dx = (rect.left + rect.width / 2 - cx) / rx;
-        const dy = (rect.top + rect.height / 2 - cy) / ry;
-        const away = Math.atan2(dy, dx) + Math.PI + (w.delay - 0.5) * 1.2;
-        w.theta = away - spin * w.speed;
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      });
+      const pairs: { w: number; s: number; d: number }[] = [];
+      words.forEach((w, i) => {
+        slots.forEach((a, s) => {
+          const h = homes[i];
+          const x = cx + Math.cos(a) * w.rr * rx;
+          const y = cy + Math.sin(a) * w.rr * ry;
+          pairs.push({ w: i, s, d: h ? Math.hypot(x - h.x, y - h.y) : 0 });
+        });
+      });
+      pairs.sort((a, b) => b.d - a.d);
+      const taken = new Set<number>();
+      const placed = new Set<number>();
+      for (const p of pairs) {
+        if (placed.has(p.w) || taken.has(p.s)) continue;
+        placed.add(p.w);
+        taken.add(p.s);
+        const w = words[p.w];
+        const jitter = (w.delay - 0.5) * ((Math.PI * 2) / n) * 0.5;
+        w.theta = slots[p.s] + jitter - spin * w.speed;
       }
     }
 

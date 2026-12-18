@@ -22,13 +22,29 @@
 .text {
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.75rem;
-  line-height: 1;
+  line-height: 1.3;
+  text-align: right;
   color: var(--text-secondary);
 }
 
+/* telefono: due righe; in vetrina una sola */
+.line {
+  display: block;
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+  .text {
+    line-height: 1;
+  }
+
+  .line {
+    display: inline;
+  }
+}
+
 /* Pausa/play in basso a sinistra, sulla riga della scritta a destra e nel suo stile.
-   Due barrette (in movimento) o un triangolo (fermo). Su mobile solo il simbolo, con
-   un'area di tocco di 44 px; in vetrina anche il testo. */
+   Due barrette (in movimento) o un triangolo (fermo). Su mobile solo il simbolo dentro
+   un cerchio sottile, con un'area di tocco di 44 px; in vetrina simbolo e testo. */
 .pause {
   all: unset;
   position: fixed;
@@ -37,8 +53,13 @@
   bottom: calc(var(--space-m) + env(safe-area-inset-bottom, 0px));
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
+  box-sizing: border-box;
+  width: var(--hint-h);
   height: var(--hint-h);
+  border: var(--hairline) solid currentColor;
+  border-radius: 50%;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.75rem;
   line-height: 1;
@@ -77,6 +98,9 @@
   .pause {
     left: 2rem;
     bottom: 2rem;
+    width: auto;
+    border: none;
+    border-radius: 0;
   }
 
   .pause::before {
@@ -106,6 +130,7 @@
   width: 0;
   height: 0;
   border: none;
+  margin-left: 0.1rem; /* il triangolo pesa a sinistra: al centro del cerchio */
   border-left: 0.35rem solid currentColor;
   border-top: 0.25rem solid transparent;
   border-bottom: 0.25rem solid transparent;
