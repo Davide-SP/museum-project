@@ -27,6 +27,23 @@
   color: var(--text-secondary);
 }
 
+/* Telefono: tenendo premuto qui parte il "trattieni" (HoldToPause). L'area di tocco
+   si allarga un poco oltre il testo. */
+@media not ((min-width: 768px) and (orientation: landscape)) {
+  .text {
+    position: relative;
+    pointer-events: auto;
+    touch-action: none;
+    -webkit-touch-callout: none;
+  }
+
+  .text::before {
+    content: "";
+    position: absolute;
+    inset: -0.75rem;
+  }
+}
+
 /* telefono: due righe; in vetrina una sola */
 .line {
   display: block;

@@ -280,6 +280,7 @@ export default function ObjectCloud({ anchor, object, morph = false, preload, gh
     uIntroDensity: { value: 1 },
     uGather: { value: 0 },
     uGatherBounce: { value: 0 },
+    uCubeFill: { value: morph ? 1 : 0 },
     uBounce: { value: 1 },
     uCubeCenter: { value: new THREE.Vector2() },
     uCubeR: { value: 1 },

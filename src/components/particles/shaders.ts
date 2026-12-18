@@ -49,6 +49,7 @@ export const pointsVertex = /* glsl */ `
   // schermo (vedi src/lib/gather.ts).
   uniform float uGather;        // 0 = a casa, 1 = cubo completo
   uniform float uGatherBounce;  // 1 = espirazione da cubo completo: si apre come un soffio
+  uniform float uCubeFill;      // 1 = nel cubo compaiono anche i posti trasparenti (telefono)
   uniform float uBounce;        // quanto vanno oltre casa prima di tornare
   uniform vec2 uCubeCenter;     // centro dello schermo, in unità locali
   uniform float uCubeR;         // raggio dell'esagono del cubo, in unità locali
@@ -214,6 +215,7 @@ export const pointsVertex = /* glsl */ `
     float gatherShow = 0.0;
     float gatherDust = 1.0;
     float edgeInk = 0.0; // 1 = particella dello spigolo, arrivata
+    float fill = 0.0; // posto trasparente che nel cubo diventa visibile
     if (uGather > 0.0) {
       float isEdge;
       vec2 local = cubeSpot(uCubeEdges, isEdge);
@@ -244,6 +246,10 @@ export const pointsVertex = /* glsl */ `
       // uCubeEdges, vedi ObjectCloud)
       gatherDust = mix(1.0, mix(0.42 * shade, 0.28, isEdge), smoothstep(0.0, 1.0, g));
       edgeInk = isEdge * smoothstep(0.0, 1.0, g);
+      // Telefono: una sola nuvola, con i posti per l'oggetto più grande. Quelli in più
+      // ricopiano il colore di una particella dell'oggetto ma sono trasparenti: nel cubo
+      // compaiono anche loro, così il cubo è pieno e dello stesso tono dell'oggetto.
+      fill = uCubeFill * smoothstep(0.0, 1.0, g);
     }
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
@@ -262,7 +268,7 @@ export const pointsVertex = /* glsl */ `
     vColor = color.rgb;
     // nel cubo: piena opacità sugli spigoli (né dispersione né lontananza)
     float ink = mix(opacity * (1.0 - uFarFade * travel), 1.0, gatherShow) * gatherDust;
-    vAlpha = color.a * show * ink * uAlpha * introShow * introInk;
+    vAlpha = max(color.a, fill) * show * ink * uAlpha * introShow * introInk;
   }
 `;
 
